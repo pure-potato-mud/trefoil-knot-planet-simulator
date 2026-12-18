@@ -1,0 +1,16 @@
+[tools]
+node = "24"
+pnpm = "11"
+
+[settings]
+node.corepack = false
+
+[tasks]
+dev = "pnpm run dev"
+build = "pnpm run build"
+preview = "pnpm run preview"
+check = "pnpm run check"
+lint = "pnpm run lint"
+format = "pnpm run format"
+"test:unit" = "pnpm run test:unit"
+test = "pnpm run test"
