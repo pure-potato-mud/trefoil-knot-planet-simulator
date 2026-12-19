@@ -41,6 +41,26 @@ export default defineConfig(
 	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
-		rules: {}
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'**/internal',
+								'**/internal/**',
+								'*/internal',
+								'*/internal/**',
+								'!./internal',
+								'!./internal/**'
+							],
+							message:
+								"Direct imports from internal modules are forbidden. Import from the module's public index.ts instead."
+						}
+					]
+				}
+			]
+		}
 	}
 );
