@@ -1,26 +1,8 @@
 <script lang="ts">
-	import { Canvas } from '@threlte/core';
+	import WorkBench from './components/workbenches/Workbench.svelte';
+	import type { WorkbenchTag } from './lib/type';
 
-	import ParameterPanel from './components/parameter/ParameterPanel.svelte';
-	import RangedParameter from './components/parameter/RangedParameter.svelte';
-	import Scene from './components/viewport/Scene.svelte';
-
-	let aspectRatio = $state<number>(9.098504293);
-	let tubeRadius = $state<number>(0.25);
-
-	$effect(() => {
-		const minRadius = (2 + 1e-15) / aspectRatio;
-		if (tubeRadius < minRadius) {
-			tubeRadius = minRadius;
-		}
-	});
-
-	$effect(() => {
-		const minAspect = (2 + 1e-15) / tubeRadius;
-		if (aspectRatio < minAspect) {
-			aspectRatio = minAspect;
-		}
-	});
+	let currentBench = $state<WorkbenchTag>('shape');
 </script>
 
 <main class="app">
@@ -29,32 +11,27 @@
 	</header>
 
 	<div class="workspace">
-		<aside class="sidebar">
-			<ParameterPanel name="Shape Parameters">
-				<RangedParameter
-					name="aspect ratio"
-					scale="logarithmic"
-					min={0.698970004336}
-					max={1.69897000434}
-					step={0.01}
-					bind:value={aspectRatio}
-				/>
-				<RangedParameter
-					name="tube radius"
-					scale="linear"
-					min={0.04}
-					max={0.5}
-					step={0.01}
-					bind:value={tubeRadius}
-				/>
-			</ParameterPanel>
+		<aside class="navigation-rail">
+			<button
+				class:active={currentBench === 'shape'}
+				onclick={() => (currentBench = 'shape')}
+				aria-label="Shape settings"
+				aria-pressed={currentBench === 'shape'}
+			>
+				1
+			</button>
+
+			<button
+				class:active={currentBench === 'orbit'}
+				onclick={() => (currentBench = 'orbit')}
+				aria-label="Texture settings"
+				aria-pressed={currentBench === 'orbit'}
+			>
+				2
+			</button>
 		</aside>
 
-		<section class="model-viewport">
-			<Canvas>
-				<Scene {aspectRatio} {tubeRadius} />
-			</Canvas>
-		</section>
+		<WorkBench {currentBench} />
 	</div>
 </main>
 
@@ -77,15 +54,32 @@
 		display: flex;
 	}
 
-	.sidebar {
-		width: 36%;
-		overflow-y: auto;
+	.navigation-rail {
+		width: 4%;
+		min-width: 48px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		padding: 12px 0;
 		border-right: 1px solid #444;
 	}
 
-	.model-viewport {
-		flex: 1;
-		min-width: 0;
-		min-height: 0;
+	.navigation-rail button {
+		width: 36px;
+		height: 36px;
+		border: none;
+		border-radius: 8px;
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+	}
+
+	.navigation-rail button:hover {
+		background: #333;
+	}
+
+	.navigation-rail button.active {
+		background: #555;
 	}
 </style>

@@ -1,0 +1,42 @@
+<script lang="ts">
+	import ParameterPanel from '../../parameter/ParameterPanel.svelte';
+	import RangedParameter from '../../parameter/RangedParameter.svelte';
+
+	interface Props {
+		aspectRatio: number;
+		tubeRadius: number;
+	}
+
+	let { aspectRatio = $bindable(), tubeRadius = $bindable() }: Props = $props();
+</script>
+
+<ParameterPanel name="Shape Parameters">
+	<RangedParameter
+		name="aspect ratio"
+		scale="logarithmic"
+		min={0.698970004336}
+		max={1.69897000434}
+		step={0.01}
+		bind:value={
+			() => aspectRatio,
+			(next) => {
+				aspectRatio = next;
+				tubeRadius = Math.max(tubeRadius, (2 + 1e-15) / next);
+			}
+		}
+	/>
+	<RangedParameter
+		name="tube radius"
+		scale="linear"
+		min={0.04}
+		max={0.5}
+		step={0.01}
+		bind:value={
+			() => tubeRadius,
+			(next) => {
+				tubeRadius = next;
+				aspectRatio = Math.max(aspectRatio, (2 + 1e-15) / next);
+			}
+		}
+	/>
+</ParameterPanel>
