@@ -471,9 +471,9 @@ export function calculateSurfaceNormal(outNormals: Float64Array, geometrySamples
 		const invCorssNorm =
 			1 / Math.sqrt(crossTuX * crossTuX + corssTuY * corssTuY + crossTuZ * crossTuZ);
 
-		outNormals[baseNor] = crossTuX * invCorssNorm;
-		outNormals[baseNor + 1] = corssTuY * invCorssNorm;
-		outNormals[baseNor + 2] = crossTuZ * invCorssNorm;
+		outNormals[baseNor] = -crossTuX * invCorssNorm;
+		outNormals[baseNor + 1] = -corssTuY * invCorssNorm;
+		outNormals[baseNor + 2] = -crossTuZ * invCorssNorm;
 	}
 	return outNormals;
 }
