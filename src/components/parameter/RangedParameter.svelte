@@ -1,7 +1,7 @@
 <script lang="ts">
-	type Scale = 'linear' | 'logarithmic';
+	type Scale = 'linear' | 'logarithmic' | 'custom';
 
-	interface Props {
+	interface BaseProps {
 		name: string;
 		scale: Scale;
 		value: number;
@@ -10,7 +10,21 @@
 		step: number;
 	}
 
-	let { name, scale, value = $bindable(), min, max, step }: Props = $props();
+	type ConditionalProps =
+		| {
+				scale: Exclude<Scale, 'custom'>;
+				fromValue?: never;
+				toValue?: never;
+		  }
+		| {
+				scale: 'custom';
+				fromSliderValue: (x: number) => number;
+				toSliderValue: (x: number) => number;
+		  };
+
+	type Props = BaseProps & ConditionalProps;
+
+	let { name, value = $bindable(), min, max, step, ...restProps}: Props = $props();
 
 	let inputValue = $state(String(value));
 	let inputError = $state('');
@@ -20,12 +34,34 @@
 		useGrouping: false
 	});
 
-	function fromSliderValue(x: number, scale: Scale): number {
-		return scale === 'linear' ? x : Math.pow(10, x);
+	const scale = $derived(restProps.scale);
+
+	function fromSliderValue(x: number): number {
+		switch (restProps.scale) {
+			case 'linear': {
+				return x;
+			}
+			case 'logarithmic': {
+				return Math.pow(10, x);
+			}
+			case 'custom': {
+				return restProps.fromSliderValue(x);
+			}
+		}
 	}
 
-	function toSliderValue(x: number, scale: Scale): number {
-		return scale === 'linear' ? x : Math.log10(x);
+	function toSliderValue(x: number): number {
+		switch (restProps.scale) {
+			case 'linear': {
+				return x;
+			}
+			case 'logarithmic': {
+				return Math.log10(x);
+			}
+			case 'custom': {
+				return restProps.toSliderValue(x);
+			}
+		}
 	}
 
 	// Keep the input synchronized with external value changes.
@@ -42,8 +78,8 @@
 			return;
 		}
 
-		const minValue = fromSliderValue(min, scale);
-		const maxValue = fromSliderValue(max, scale);
+		const minValue = fromSliderValue(min);
+		const maxValue = fromSliderValue(max);
 
 		if (scale === 'logarithmic' && next <= 0) {
 			inputError = 'Value must be greater than zero.';
@@ -72,7 +108,7 @@
 		{min}
 		{max}
 		{step}
-		bind:value={() => toSliderValue(value, scale), (v) => (value = fromSliderValue(v, scale))}
+		bind:value={() => toSliderValue(value), (v) => (value = fromSliderValue(v))}
 	/>
 
 	<div class="number-input">

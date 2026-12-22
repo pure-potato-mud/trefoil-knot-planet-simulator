@@ -19,7 +19,8 @@
 		calculateGeometrySamples,
 		calculateSurfaceNormal
 	} from '../../lib/knot-generator';
-	import { generateIndeces, buildKnotGeometry } from '../../lib/build-geometry';
+	import { generateIndeces, buildKnotGeometry, buildLineGeometry } from '../../lib/build-geometry';
+	import { calculatePreviewOrbitSamples, type OrbitalElements } from '../../lib/orbit-simulator';
 
 	interface Props {
 		currentBench: WorkbenchTag;
@@ -33,52 +34,69 @@
 	const uAmount = 20;
 	let aspectRatio = $state<number>(defaultAspectRatio);
 	let tubeRadius = $state<number>(defaultTubeRadius);
-	let triggerInvalidate = $state<(() => void) | undefined>(undefined);
+	let shapeSceneTrigger = $state<(() => void) | undefined>(undefined);
 	const sampleAmounts = new SampleAmounts(tAmount, uAmount, 1);
 	const uSampleRange: Range = { start: 0, stop: 2 * Math.PI };
 
 	const knotCalculationBuffer = createKnotCalculationData(sampleAmounts);
 
-	const indecesBuffer = new Uint32Array(6 * tAmount * uAmount);
-	const indeces = new BufferAttribute(generateIndeces(indecesBuffer, sampleAmounts), 1);
+	const knotIndecesBuffer = new Uint32Array(6 * tAmount * uAmount);
+	const knotIndeces = new BufferAttribute(generateIndeces(knotIndecesBuffer, sampleAmounts), 1);
 
-	const positionsBuffer = new Float32Array(
+	const knotPosBuffer = new Float32Array(
 		knotCalculationBuffer.geometrySamples.globalPositions.length
 	);
-	const positions = new BufferAttribute(positionsBuffer, 3);
+	const knotPos = new BufferAttribute(knotPosBuffer, 3);
 
-	const rawNormals = new Float64Array(3 * tAmount * uAmount);
-	const normalsBuffer = new Float32Array(3 * tAmount * uAmount);
-	const normals = new BufferAttribute(normalsBuffer, 3);
+	const knotRawNormals = new Float64Array(3 * tAmount * uAmount);
+	const knotNormalsBuffer = new Float32Array(3 * tAmount * uAmount);
+	const knotNormals = new BufferAttribute(knotNormalsBuffer, 3);
 
-	const geometry = new BufferGeometry();
-
-	$effect(() => {
-		const minRadius = (2 + 1e-15) / aspectRatio;
-		if (tubeRadius < minRadius) {
-			tubeRadius = minRadius;
-		}
-	});
-
-	$effect(() => {
-		const minAspect = (2 + 1e-15) / tubeRadius;
-		if (aspectRatio < minAspect) {
-			aspectRatio = minAspect;
-		}
-	});
+	const knotGeometry = new BufferGeometry();
 
 	$effect(() => {
 		const shape = new Shape(aspectRatio, tubeRadius);
 		const vSampleRange: Range = { start: tubeRadius, stop: tubeRadius };
 		const sampleConfig: SampleConfig = { sampleAmounts, uSampleRange, vSampleRange };
 		const geometrySamples = calculateGeometrySamples(shape, knotCalculationBuffer, sampleConfig);
-		positionsBuffer.set(geometrySamples.globalPositions);
-		calculateSurfaceNormal(rawNormals, geometrySamples);
-		normalsBuffer.set(rawNormals);
+		knotPosBuffer.set(geometrySamples.globalPositions);
+		calculateSurfaceNormal(knotRawNormals, geometrySamples);
+		knotNormalsBuffer.set(knotRawNormals);
 
-		buildKnotGeometry(geometry, positions, indeces, normals);
+		buildKnotGeometry(knotGeometry, knotPos, knotIndeces, knotNormals);
 
-		triggerInvalidate?.();
+		shapeSceneTrigger?.();
+	});
+
+	const orbitalQuat = new Float64Array(4);
+	const orbitSampleAmount = 72;
+	const orbitPotisions = new Float64Array(3 * orbitSampleAmount);
+	const orbitPosBuffer = new Float32Array(3 * orbitSampleAmount);
+	const orbitPos = new BufferAttribute(orbitPosBuffer, 3);
+	let orbitSceneTrigger = $state<(() => void) | undefined>(undefined);
+	let ascendingNode = $state<number>(300);
+	let inclination = $state<number>(210);
+	let periapsis = $state<number>(50);
+	let eccentricity = $state<number>(0.610954855);
+	let azimuth = $state<number>(0);
+	let tilt = $state<number>(0);
+	const toArc = Math.PI / 180;
+	const orbitalElements = $derived<OrbitalElements>({
+		ascendingNode: ascendingNode * toArc,
+		inclination: inclination * toArc,
+		periapsis: periapsis * toArc,
+		eccentricity
+	});
+
+	const lineGeometry = new BufferGeometry();
+
+	$effect(() => {
+		calculatePreviewOrbitSamples(orbitPotisions, orbitalQuat, orbitSampleAmount, orbitalElements);
+		orbitPosBuffer.set(orbitPotisions);
+
+		buildLineGeometry(lineGeometry, orbitPos);
+
+		orbitSceneTrigger?.();
 	});
 </script>
 
@@ -86,7 +104,14 @@
 	{#if currentBench === 'shape'}
 		<ShapePanel bind:aspectRatio bind:tubeRadius />
 	{:else if currentBench === 'orbit'}
-		<OrbitPanel />
+		<OrbitPanel
+			bind:ascendingNode
+			bind:inclination
+			bind:periapsis
+			bind:eccentricity
+			bind:azimuth
+			bind:tilt
+		/>
 	{/if}
 </aside>
 <section class="model-viewport">
@@ -105,10 +130,13 @@
 		</T.PerspectiveCamera>
 
 		<T.Group visible={currentBench === 'shape'}>
-			<ShapeScene {geometry} onready={(fn: () => void) => (triggerInvalidate = fn)} />
+			<ShapeScene {knotGeometry} onready={(fn: () => void) => (shapeSceneTrigger = fn)} />
 		</T.Group>
 		<T.Group visible={currentBench === 'orbit'}>
-			<OrbitScene />
+			<OrbitScene
+				orbitGeometry={lineGeometry}
+				onready={(fn: () => void) => (orbitSceneTrigger = fn)}
+			/>
 		</T.Group>
 	</Canvas>
 </section>

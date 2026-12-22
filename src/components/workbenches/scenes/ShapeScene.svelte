@@ -6,11 +6,11 @@
 	const { invalidate } = useThrelte();
 
 	interface Props {
-		geometry: BufferGeometry;
+		knotGeometry: BufferGeometry;
 		onready: (invalidate: () => void) => void;
 	}
 
-	let { geometry, onready }: Props = $props();
+	let { knotGeometry, onready }: Props = $props();
 
 	onMount(() => {
 		onready?.(invalidate);
@@ -19,6 +19,6 @@
 
 <T.AmbientLight intensity={0.5} />
 
-<T.Mesh {geometry} dispose={false}>
+<T.Mesh geometry={knotGeometry} dispose={false}>
 	<T.MeshStandardMaterial color="royalblue" flatShading={false} />
 </T.Mesh>

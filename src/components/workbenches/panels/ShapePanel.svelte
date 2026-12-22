@@ -8,6 +8,20 @@
 	}
 
 	let { aspectRatio = $bindable(), tubeRadius = $bindable() }: Props = $props();
+
+	$effect(() => {
+		const minRadius = (2 + 1e-15) / aspectRatio;
+		if (tubeRadius < minRadius) {
+			tubeRadius = minRadius;
+		}
+	});
+
+	$effect(() => {
+		const minAspect = (2 + 1e-15) / tubeRadius;
+		if (aspectRatio < minAspect) {
+			aspectRatio = minAspect;
+		}
+	});
 </script>
 
 <ParameterPanel name="Shape Parameters">

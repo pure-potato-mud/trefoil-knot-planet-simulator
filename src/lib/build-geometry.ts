@@ -42,5 +42,16 @@ export function buildKnotGeometry(
 	geometry.setAttribute('normal', normals);
 	normals.needsUpdate = true;
 
+	positions.needsUpdate = true;
+	return geometry;
+}
+
+export function buildLineGeometry(
+	geometry: BufferGeometry,
+	positions: BufferAttribute
+) {
+	geometry.setAttribute('position', positions);
+	positions.needsUpdate = true;
+
 	return geometry;
 }
