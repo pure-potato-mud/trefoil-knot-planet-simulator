@@ -54,7 +54,7 @@ function calculateLightingData(
 
 	intersections.length = 0;
 
-	return raycaster.intersectObject(mesh, false, intersections).length > 0 ? diffuse : 0;
+	return raycaster.intersectObject(mesh, false, intersections).length > 0 ? 0 : diffuse;
 }
 
 function calculateKnotLightData(
@@ -229,9 +229,9 @@ export function generateLightMapLut(
 			const rotationW = qpw * combinedZ - qpz * combinedW;
 
 			// Transform light direction into knot-local coordinates
-			const tx = 2 * (-rotationY * lightZ + rotationZ * lightY);
-			const ty = 2 * (-rotationZ * lightX + rotationX * lightZ);
-			const tz = 2 * (-rotationX * lightY + rotationY * lightX);
+			const tx = 2 * (rotationY * lightZ + -rotationZ * lightY);
+			const ty = 2 * (rotationZ * lightX + -rotationX * lightZ);
+			const tz = 2 * (rotationX * lightY + -rotationY * lightX);
 
 			const localLightDirectionX = lightX + rotationW * tx + (-rotationY * tz + rotationZ * ty);
 			const localLightDirectionY = lightY + rotationW * ty + (-rotationZ * tx + rotationX * tz);

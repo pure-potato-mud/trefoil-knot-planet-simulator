@@ -114,8 +114,8 @@ describe('calculateOrbitalQuat', () => {
 
 		expect(outQuat[0]).toBeCloseTo(0, EPSILON_DIGITS);
 		expect(outQuat[1]).toBeCloseTo(0, EPSILON_DIGITS);
-		expect(outQuat[2]).toBeCloseTo(1, EPSILON_DIGITS);
-		expect(outQuat[3]).toBeCloseTo(0, EPSILON_DIGITS);
+		expect(outQuat[2]).toBeCloseTo(0, EPSILON_DIGITS);
+		expect(outQuat[3]).toBeCloseTo(1, EPSILON_DIGITS);
 	});
 
 	it('should calculate the expected rotation', () => {

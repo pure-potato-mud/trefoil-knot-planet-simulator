@@ -42,8 +42,8 @@ export function calculateOrbitalQuat(
 
 	outQuat[0] = sinInc * Math.cos(halfDiff);
 	outQuat[1] = sinInc * Math.sin(halfDiff);
-	outQuat[2] = cosInc * Math.cos(halfSum);
-	outQuat[3] = cosInc * Math.sin(halfSum);
+	outQuat[2] = cosInc * Math.sin(halfSum);
+	outQuat[3] = cosInc * Math.cos(halfSum);
 
 	return outQuat;
 }

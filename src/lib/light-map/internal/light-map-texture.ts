@@ -1,4 +1,4 @@
-import { DataTexture, RGBAFormat, UnsignedByteType } from 'three';
+import { DataTexture, NearestFilter, NoColorSpace, RGBAFormat, UnsignedByteType } from 'three';
 
 export function createDefaultLightMapTexture(r = 0, g = 0, b = 0, a = 255): DataTexture {
 	const data = new Uint8Array([r, g, b, a]);
@@ -14,23 +14,27 @@ export function createLightMapTexture(
 ): DataTexture {
 	const data = new Uint8Array(width * height * 4);
 
-    const len = samples.length;
-	for (let i = 0; i < len; ++i) {
-		// for (let j = 0; j < width; ++j) {
-			// const baseSample = i * width + j;
-			// const baseData = i * width + j;
-			const value = Math.round(samples[i] * 255);
-			const offset = i * 4;
+	for (let t = 0; t < width; ++t) {
+		for (let u = 0; u < height; ++u) {
+			const sampleIndex = t * height + u;
+			const pixelIndex = (u * width + t) * 4;
 
-			data[offset] = value;
-			data[offset + 1] = value;
-			data[offset + 2] = value;
-			data[offset + 3] = 255;
-		// }
+			const value = Math.round(samples[sampleIndex] * 127);
+
+			data[pixelIndex] = value;
+			data[pixelIndex + 1] = value;
+			data[pixelIndex + 2] = value;
+			data[pixelIndex + 3] = 255;
+		}
 	}
 
 	const texture = new DataTexture(data, width, height, RGBAFormat, UnsignedByteType);
 
+
+	texture.colorSpace = NoColorSpace;
+	texture.magFilter = NearestFilter;
+	texture.minFilter = NearestFilter;
+	texture.generateMipmaps = false;
 	texture.needsUpdate = true;
 
 	return texture;
