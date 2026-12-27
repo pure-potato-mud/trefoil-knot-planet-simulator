@@ -1,9 +1,12 @@
 <script lang="ts">
 	type Scale = 'linear' | 'logarithmic' | 'custom';
+	type Type = 'float' | 'integer';
 
 	interface BaseProps {
 		name: string;
 		scale: Scale;
+		valuetype?: Type;
+		disabled?: boolean;
 		value: number;
 		min: number;
 		max: number;
@@ -24,7 +27,7 @@
 
 	type Props = BaseProps & ConditionalProps;
 
-	let { name, value = $bindable(), min, max, step, ...restProps}: Props = $props();
+	let { name, valuetype = 'float', disabled, value = $bindable(), min, max, step, ...restProps }: Props = $props();
 
 	let inputValue = $state(String(value));
 	let inputError = $state('');
@@ -78,6 +81,13 @@
 			return;
 		}
 
+		if (valuetype === 'integer') {
+			if (!Number.isInteger(next)) {
+				inputError = 'Please enter a integer.';
+				return;
+			}
+		}
+
 		const minValue = fromSliderValue(min);
 		const maxValue = fromSliderValue(max);
 
@@ -104,6 +114,7 @@
 	</div>
 
 	<input
+		{disabled}
 		type="range"
 		{min}
 		{max}

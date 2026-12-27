@@ -3,11 +3,12 @@
 	import RangedParameter from '../../parameter/RangedParameter.svelte';
 
 	interface Props {
+		disabled: boolean;
 		aspectRatio: number;
 		tubeRadius: number;
 	}
 
-	let { aspectRatio = $bindable(), tubeRadius = $bindable() }: Props = $props();
+	let { disabled, aspectRatio = $bindable(), tubeRadius = $bindable() }: Props = $props();
 
 	$effect(() => {
 		const minRadius = (2 + 1e-15) / aspectRatio;
@@ -26,6 +27,7 @@
 
 <ParameterPanel name="Shape Parameters">
 	<RangedParameter
+		{disabled}
 		name="aspect ratio"
 		scale="logarithmic"
 		min={0.698970004336}
@@ -40,6 +42,7 @@
 		}
 	/>
 	<RangedParameter
+		{disabled}
 		name="tube radius"
 		scale="linear"
 		min={0.04}

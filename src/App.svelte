@@ -29,6 +29,15 @@
 			>
 				2
 			</button>
+
+			<button
+				class:active={currentBench === 'light-map'}
+				onclick={() => (currentBench = 'light-map')}
+				aria-label="Light map settings"
+				aria-pressed={currentBench === 'light-map'}
+			>
+				3
+			</button>
 		</aside>
 
 		<WorkBench {currentBench} />

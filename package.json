@@ -35,6 +35,7 @@
 	"dependencies": {
 		"@threlte/core": "^8.7.0",
 		"@threlte/extras": "^9.25.1",
-		"three": "^0.187.0"
+		"three": "^0.187.0",
+		"three-mesh-bvh": "^0.10.1"
 	}
 }

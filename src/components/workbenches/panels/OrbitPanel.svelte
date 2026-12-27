@@ -3,6 +3,7 @@
 	import RangedParameter from '../../parameter/RangedParameter.svelte';
 
 	interface Props {
+		disabled: boolean;
 		ascendingNode: number;
 		inclination: number;
 		periapsis: number;
@@ -12,6 +13,7 @@
 	}
 
 	let {
+		disabled,
 		ascendingNode = $bindable(),
 		inclination = $bindable(),
 		periapsis = $bindable(),
@@ -23,6 +25,7 @@
 
 <ParameterPanel name="Orbit Parameters">
 	<RangedParameter
+		{disabled}
 		name="Ascending Node"
 		scale="linear"
 		min={0}
@@ -31,6 +34,7 @@
 		bind:value={ascendingNode}
 	/>
 	<RangedParameter
+		{disabled}
 		name="Inclination"
 		scale="linear"
 		min={0}
@@ -39,6 +43,7 @@
 		bind:value={inclination}
 	/>
 	<RangedParameter
+		{disabled}
 		name="Periapsis"
 		scale="linear"
 		min={0}
@@ -47,6 +52,7 @@
 		bind:value={periapsis}
 	/>
 	<RangedParameter
+		{disabled}
 		name="Eccentricity"
 		scale="custom"
 		min={0}

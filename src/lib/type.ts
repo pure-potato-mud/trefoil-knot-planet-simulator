@@ -1,1 +1,1 @@
-export type WorkbenchTag = 'shape' | 'orbit';
+export type WorkbenchTag = 'shape' | 'orbit' | 'light-map';

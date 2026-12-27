@@ -1,10 +1,15 @@
 import { BufferAttribute, BufferGeometry } from 'three';
-import { assertAmount, SampleAmounts } from './knot-generator';
+import { assertAmount, SampleAmounts, type GeometrySamples } from './knot-generator';
 
-export function generateIndeces(indeces: Uint32Array, sampleAmounts: SampleAmounts): Uint32Array {
-	const { tAmount, uAmount } = sampleAmounts;
+const INV_TAU = 0.5 * (1 / Math.PI);
+
+export function generateIndices(indeces: Uint32Array, sampleAmounts: SampleAmounts): Uint32Array {
+	const { tAmount, uAmount, vAmount } = sampleAmounts;
 	assertAmount(tAmount, 'tAmount');
 	assertAmount(uAmount, 'uAmount');
+	if (vAmount !== 1) {
+		throw new RangeError('vAmount should be 1.');
+	}
 
 	for (let i = 0; i < tAmount; ++i) {
 		const i1 = (i + 1) % tAmount;
@@ -30,26 +35,54 @@ export function generateIndeces(indeces: Uint32Array, sampleAmounts: SampleAmoun
 	return indeces;
 }
 
+export function calculateKnotUvs(
+	uvs: Float32Array,
+	sampleAmounts: SampleAmounts,
+	geometrySamples: GeometrySamples
+) {
+	const { tAmount, uAmount, vAmount } = sampleAmounts;
+	assertAmount(tAmount, 'tAmount');
+	assertAmount(uAmount, 'uAmount');
+	if (vAmount !== 1) {
+		throw new RangeError('vAmount should be 1.');
+	}
+
+	const { localPositions } = geometrySamples;
+
+	for (let i = 0; i < tAmount; ++i) {
+		const baseT = i * uAmount;
+		for (let j = 0; j < uAmount; ++j) {
+			const base = baseT + j;
+			const baseUv = 2 * base;
+			const basePos = 3 * base;
+
+			uvs[baseUv] = localPositions[basePos] * INV_TAU;
+			uvs[baseUv + 1] = localPositions[basePos + 1] * INV_TAU;
+		}
+	}
+
+	return uvs;
+}
+
 export function buildKnotGeometry(
 	geometry: BufferGeometry,
 	positions: BufferAttribute,
-	indeces: BufferAttribute,
-	normals: BufferAttribute
+	indices: BufferAttribute,
+	normals: BufferAttribute,
+	uvs: BufferAttribute
 ): BufferGeometry {
 	geometry.setAttribute('position', positions);
 	positions.needsUpdate = true;
-	geometry.setIndex(indeces);
+	geometry.setIndex(indices);
 	geometry.setAttribute('normal', normals);
 	normals.needsUpdate = true;
+	geometry.setAttribute('uv', uvs);
+	uvs.needsUpdate = true;
 
-	positions.needsUpdate = true;
 	return geometry;
 }
 
-export function buildLineGeometry(
-	geometry: BufferGeometry,
-	positions: BufferAttribute
-) {
+export function buildLineGeometry(geometry: BufferGeometry, positions: BufferAttribute) {
 	geometry.setAttribute('position', positions);
 	positions.needsUpdate = true;
 
