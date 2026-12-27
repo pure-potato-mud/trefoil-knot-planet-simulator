@@ -4,7 +4,9 @@
 
 	interface Props {
 		disabled: boolean;
+		hideTextureViewPanel: boolean;
 		onCalculate: () => void;
+		timeIndex: number;
 		knotSampleAmount: number;
 		tubeSampleAmount: number;
 		revolutionSampleAmount: number;
@@ -13,7 +15,9 @@
 
 	let {
 		disabled,
+		hideTextureViewPanel,
 		onCalculate,
+		timeIndex = $bindable(),
 		knotSampleAmount = $bindable(),
 		tubeSampleAmount = $bindable(),
 		revolutionSampleAmount = $bindable(),
@@ -22,6 +26,20 @@
 
 	const formatter = Intl.NumberFormat('en-US');
 </script>
+
+{#if hideTextureViewPanel && !disabled}
+	<ParameterPanel name="">
+		<RangedParameter
+			name="time index"
+			scale="linear"
+			valuetype="integer"
+			min={0}
+			max={revolutionSampleAmount * rotationSampleAmount - 1}
+			step={1}
+			bind:value={timeIndex}
+		/>
+	</ParameterPanel>
+{/if}
 
 <ParameterPanel name="Sample Amount Parameters">
 	<RangedParameter

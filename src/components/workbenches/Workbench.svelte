@@ -43,6 +43,8 @@
 	{:else if currentBench === 'light-map'}
 		<LightMapPanel
 			disabled={lightMap.isComputing}
+			hideTextureViewPanel={lightMap.lut ? true : false}
+			bind:timeIndex={lightMap.timeIndex}
 			bind:knotSampleAmount={lightMap.knotSampleAmount}
 			bind:tubeSampleAmount={lightMap.tubeSampleAmount}
 			bind:revolutionSampleAmount={lightMap.revolutionSampleAmount}

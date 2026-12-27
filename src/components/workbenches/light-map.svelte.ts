@@ -11,12 +11,15 @@ import type { KnotWorkbench } from './knot.svelte';
 import type { OrbitWorkbench } from './orbit.svelte';
 
 import type { DataTexture } from 'three';
+import { untrack } from 'svelte';
 
 export class LightMapWorkbench {
 	isComputing = $state(false);
 
 	lut = $state.raw<LightMapLut | undefined>(undefined);
 	texture = $state.raw<DataTexture>(createDefaultLightMapTexture());
+
+	timeIndex = $state(0);
 
 	knotSampleAmount = $state(270);
 	tubeSampleAmount = $state(30);
@@ -41,6 +44,12 @@ export class LightMapWorkbench {
 		this.#orbit = orbit;
 
 		$effect(() => {
+			if (!this.lut) return;
+
+			this.#updateTexture(this.timeIndex);
+		});
+
+		$effect(() => {
 			this.#worker = new LightMapWorker();
 
 			this.#worker.onmessage = (e: MessageEvent<Float64Array>) => {
@@ -50,7 +59,7 @@ export class LightMapWorkbench {
 				};
 
 				this.lut = lut;
-				this.#updateTexture(0);
+				this.#updateTexture(this.timeIndex);
 
 				this.isComputing = false;
 			};
@@ -77,13 +86,9 @@ export class LightMapWorkbench {
 
 		const samples = getLightMapTimeSlice(this.lut, timeIndex);
 
-		const texture = createLightMapTexture(
-			samples,
-			this.lut.amounts.knot,
-			this.lut.amounts.tube
-		);
+		const texture = createLightMapTexture(samples, this.lut.amounts.knot, this.lut.amounts.tube);
 
-		this.texture?.dispose();
+		untrack(() => this.texture?.dispose());
 		this.texture = texture;
 	}
 
