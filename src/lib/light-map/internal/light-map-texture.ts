@@ -19,7 +19,7 @@ export function createLightMapTexture(
 			const sampleIndex = t * height + u;
 			const pixelIndex = (u * width + t) * 4;
 
-			const value = Math.round(samples[sampleIndex] * 127);
+			const value = Math.round(samples[sampleIndex] * 255);
 
 			data[pixelIndex] = value;
 			data[pixelIndex + 1] = value;
