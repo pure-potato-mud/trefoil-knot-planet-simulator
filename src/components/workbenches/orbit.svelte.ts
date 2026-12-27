@@ -13,8 +13,8 @@ export class OrbitWorkbench {
 	inclination = $state(210);
 	periapsis = $state(50);
 	eccentricity = $state(0.610954855);
-	azimuth = $state(0);
-	tilt = $state(0);
+	azimuth = $state(10);
+	tilt = $state(23);
 	sceneTrigger = $state<(() => void) | undefined>(undefined);
 	readonly geometry = new BufferGeometry();
 

@@ -63,3 +63,23 @@
 		toSliderValue={(x: number) => -Math.log10(1 - x)}
 	/>
 </ParameterPanel>
+<ParameterPanel name="Spin Axis Parameters">
+	<RangedParameter
+		{disabled}
+		name="Azimuth"
+		scale="linear"
+		min={0}
+		max={360}
+		step={1}
+		bind:value={azimuth}
+	/>
+	<RangedParameter
+		{disabled}
+		name="Tilt"
+		scale="linear"
+		min={0}
+		max={360}
+		step={1}
+		bind:value={tilt}
+	/>
+</ParameterPanel>
