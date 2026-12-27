@@ -37,7 +37,7 @@ export function calculateOrbitalQuat(
 
 	const sinInc = Math.sin(halfInc);
 	const cosInc = Math.cos(halfInc);
-	const halfDiff = halfPeri - halfAn;
+	const halfDiff = halfAn - halfPeri;
 	const halfSum = halfPeri + halfAn;
 
 	outQuat[0] = sinInc * Math.cos(halfDiff);

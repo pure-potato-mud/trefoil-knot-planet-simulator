@@ -1,6 +1,6 @@
 import { DataTexture, NearestFilter, NoColorSpace, RGBAFormat, UnsignedByteType } from 'three';
 
-export function createDefaultLightMapTexture(r = 0, g = 0, b = 0, a = 255): DataTexture {
+export function createDefaultLightMapTexture(r = 127, g = 127, b = 127, a = 255): DataTexture {
 	const data = new Uint8Array([r, g, b, a]);
 	const texture = new DataTexture(data, 1, 1, RGBAFormat, UnsignedByteType);
 	texture.needsUpdate = true;
