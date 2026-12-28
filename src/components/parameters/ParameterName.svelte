@@ -44,10 +44,6 @@
 		height: 108px;
 	}
 
-	div.param-header {
-		align-items: right;
-	}
-
 	button {
 		width: 24px;
 		height: 24px;
