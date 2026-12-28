@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import path from 'path';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -17,5 +18,11 @@ export default defineConfig({
 				}
 			}
 		]
-	}
+	},
+  resolve: {
+    alias: {
+      // 將 $lib 指向 src/lib 資料夾
+      $lib: path.resolve('./src/lib'),
+    },
+  },
 });
