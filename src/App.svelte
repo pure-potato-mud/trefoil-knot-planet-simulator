@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { Canvas, T } from '@threlte/core';
 	import NavigationRail from './components/navigation-rail/NavigationRail.svelte';
-	import Panel from './components/panels/Panel.svelte';
-	import Scene from './components/scenes/Scene.svelte';
+	import KnotPanel from './components/panels/KnotPanel.svelte';
+	import KnotScene from './components/scenes/KnotScene.svelte';
+	import { KnotWorkbench } from './knot.svelte';
+	import { OrbitControls } from '@threlte/extras';
 
 	type Language = 'zh-tw' | 'en';
 
@@ -11,6 +14,17 @@
 		'zh-tw': { title: '三葉結行星模擬器' },
 		en: { title: 'Trefoil Knot Planet Simulator' }
 	};
+
+	const knot = new KnotWorkbench();
+
+	const formatter = Intl.NumberFormat(undefined, {
+		maximumFractionDigits: 9,
+		useGrouping: false
+	});
+
+	function format(x: number): string {
+		return formatter.format(x);
+	}
 </script>
 
 <header class="flex-row bottom-border">
@@ -33,11 +47,28 @@
 	<aside class="flex-row right-border">
 		<NavigationRail />
 		<div class="panel flex-1">
-			<Panel />
+			<KnotPanel bind:aspectRatio={knot.aspectRatio} bind:tubeRadius={knot.tubeRadius} {format} />
 		</div>
 	</aside>
 	<div class="viewport-3d flex-1">
-		<Scene />
+		<Canvas>
+			<T.PerspectiveCamera makeDefault up={[0, 0, 1]} position={[2.5, 2.5, 2]} fov={60}>
+				<T.DirectionalLight position={[-1, 2, -1]} intensity={2} />
+				<OrbitControls
+					enableRotate
+					enableZoom
+					enablePan={false}
+					enableDamping
+					dampingFactor={0.05}
+					minDistance={2}
+					maxDistance={30}
+				/>
+			</T.PerspectiveCamera>
+			<KnotScene
+				knotGeometry={knot.geometry}
+				onready={(fn: () => void) => (knot.sceneTrigger = fn)}
+			/>
+		</Canvas>
 	</div>
 </main>
 
