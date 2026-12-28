@@ -20,9 +20,9 @@ export class KnotWorkbench {
 	readonly geometry = new BufferGeometry();
 
 	constructor() {
-		const tAmount = 180;
-		const uAmount = 20;
-		const sampleAmounts: SampleAmounts = { tAmount, uAmount, vAmount: 1 };
+		const rawTAmount = 180;
+		const rawUAmount = 20;
+		const sampleAmounts: SampleAmounts = { tAmount: rawTAmount, uAmount: rawUAmount, vAmount: 1 };
 		const uSampleRange: Range = { start: 0, stop: TAU };
 		const shapeCache: ShapeCache = {
 			raRt: 0,
@@ -31,10 +31,14 @@ export class KnotWorkbench {
 			dArcTrigScalar: 0,
 			arcTrigScalar: 0
 		};
-		
-		const knotCalculationBuffer = createKnotCalculationData(sampleAmounts, true, false);
+
+		const isEndIncluded: [boolean, boolean, boolean] = [true, true, false];
+		const tAmount = isEndIncluded[0] ? rawTAmount + 1 : rawTAmount;
+		const uAmount = isEndIncluded[0] ? rawUAmount + 1 : rawUAmount;
+
+		const knotCalculationBuffer = createKnotCalculationData(sampleAmounts, isEndIncluded, false);
 		const knotIndices = new BufferAttribute(
-			generateIndices(new Uint32Array(6 * tAmount * uAmount), sampleAmounts),
+			generateIndices(new Uint32Array(6 * rawTAmount * rawUAmount), sampleAmounts, isEndIncluded),
 			1
 		);
 		const knotPosBuffer = new Float32Array(

@@ -71,18 +71,19 @@ export function updateShapeCache(cache: ShapeCache, shape: Shape) {
 // there is no sampleAmount validation in this funciton
 export function createKnotCalculationData(
 	sampleAmounts: SampleAmounts,
-	isIncludeEnd: boolean,
+	isIncludeEnd: [boolean, boolean, boolean],
 	isDebugging: boolean
 ): KnotCalculationData {
-	const { tAmount: rawTAmount, uAmount: rawUAmount, vAmount } = sampleAmounts;
+	const { tAmount: rawTAmount, uAmount: rawUAmount, vAmount: rawVAmount } = sampleAmounts;
 
-	const tAmount = isIncludeEnd ? rawTAmount + 1 : rawTAmount;
-	const uAmount = isIncludeEnd ? rawUAmount + 1 : rawUAmount;
+	const tAmount = isIncludeEnd[0] ? rawTAmount + 1 : rawTAmount;
+	const uAmount = isIncludeEnd[1] ? rawUAmount + 1 : rawUAmount;
+	const vAmount = isIncludeEnd[2] ? rawVAmount + 1 : rawVAmount;
 
 	const tuvAmount = tAmount * uAmount * vAmount;
 	return {
 		core: {
-			isIncludeEnd,
+			isEndIncluded: isIncludeEnd,
 			geometrySamples: {
 				localPositions: new Float64Array(3 * tuvAmount),
 				globalPositions: new Float64Array(3 * tuvAmount),
@@ -106,10 +107,10 @@ export function createKnotCalculationData(
 }
 
 export function calculateKnotData(ret: KnotCore, shape: ShapeCache): KnotCore {
-	const { isIncludeEnd, ts, components, rotationDrifts } = ret;
+	const { isEndIncluded, ts, components, rotationDrifts } = ret;
 	const { raRt, a, b, dArcTrigScalar, arcTrigScalar } = shape;
 	const tAmount = ts.length;
-	const tRatio = TAU / (isIncludeEnd ? tAmount - 1 : tAmount);
+	const tRatio = TAU / (isEndIncluded[0] ? tAmount - 1 : tAmount);
 
 	for (let i = 0; i < tAmount; ++i) {
 		const idx = COMPONENT_AMOUNT * i;
@@ -197,7 +198,7 @@ export function calculateKnotData(ret: KnotCore, shape: ShapeCache): KnotCore {
 }
 
 export function integrateRotationDrifts(data: KnotCore): number {
-	const { isIncludeEnd, ts, rotationDrifts, integratedDrifts } = data;
+	const { isEndIncluded, ts, rotationDrifts, integratedDrifts } = data;
 	const len = rotationDrifts.length;
 
 	for (let i = 1; i < len; ++i) {
@@ -210,7 +211,7 @@ export function integrateRotationDrifts(data: KnotCore): number {
 	const last = len - 1;
 	const finalDt = TAU - ts[last];
 
-	const driftWhenTau = isIncludeEnd
+	const driftWhenTau = isEndIncluded[0]
 		? integratedDrifts[last]
 		: integratedDrifts[last] + 0.5 * (rotationDrifts[last] + rotationDrifts[0]) * finalDt;
 
@@ -228,15 +229,24 @@ export function assembleGeometrySamples(
 ): GeometrySamples {
 	const { core, debug } = knotCalculationData;
 	const { raRt, b, arcTrigScalar } = shape;
-	const { components, rotationDrifts, ts, us, vs, geometrySamples, integratedDrifts } = core;
+	const {
+		isEndIncluded,
+		components,
+		rotationDrifts,
+		ts,
+		us,
+		vs,
+		geometrySamples,
+		integratedDrifts
+	} = core;
 	const { localPositions, globalPositions, jacobians } = geometrySamples;
 	const invArcLengthWhenTau = 1 / (raRt * TAU);
 	const tAmount = ts.length;
 	const uAmount = us.length;
 	const vAmount = vs.length;
 
-	calculateRangeSamples(us, uSampleRange);
-	calculateRangeSamples(vs, vSampleRange);
+	calculateRangeSamples(us, uSampleRange, isEndIncluded[1]);
+	calculateRangeSamples(vs, vSampleRange, isEndIncluded[2]);
 
 	// Trig cache
 	const trigUs = new Float64Array(2 * uAmount);

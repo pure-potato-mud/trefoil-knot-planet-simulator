@@ -3,27 +3,35 @@
 	import ParameterPanel from '../parameters/ParameterPanel.svelte';
 	import RangedParameter from '../parameters/RangedParameter.svelte';
 
-	let {aspectRatio = $bindable(), tubeRadius = $bindable(), format}: {
+	let {
+		aspectRatio = $bindable(),
+		tubeRadius = $bindable(),
+		format
+	}: {
 		aspectRatio: number;
 		tubeRadius: number;
-		format: (x: number)=>string;
+		format: (x: number) => string;
 	} = $props();
 
 	const twoWithEpsilon = 2 + 1e-15;
 
-	$effect(() => {
-		const minRadius = twoWithEpsilon / aspectRatio;
+	function updateAspectRatio(next: number) {
+		aspectRatio = next;
+
+		const minRadius = twoWithEpsilon / next;
 		if (tubeRadius < minRadius) {
 			tubeRadius = minRadius;
 		}
-	});
+	}
 
-	$effect(() => {
-		const minAspect = twoWithEpsilon / tubeRadius;
+	function updateTubeRadius(next: number) {
+		tubeRadius = next;
+
+		const minAspect = twoWithEpsilon / next;
 		if (aspectRatio < minAspect) {
 			aspectRatio = minAspect;
 		}
-	});
+	}
 </script>
 
 <ParameterPanel name="Knot Geometry Generator">
@@ -33,10 +41,12 @@
 			scale="linear"
 			bind:value={aspectRatio}
 			sliderStep={0.01}
-			ranges={{ sliderMin: 5, sliderMax: 10, inputMin: 5, inputMax: 100 }}
+			ranges={{ sliderMin: 5, sliderMax: 10, inputMin: 5, inputMax: 2000 }}
 			formatter={format}
+			onValueChange={updateAspectRatio}
 		>
-			The knot can expand in to a rectangle, width is length of knot core cure, height is tube perimeter.<br />
+			The knot can expand in to a rectangle, width is length of knot core cure, height is tube
+			perimeter.<br />
 			Aspect Ratio is the ratio of width to height.
 		</RangedParameter>
 		<RangedParameter
@@ -44,8 +54,14 @@
 			scale="linear"
 			bind:value={tubeRadius}
 			sliderStep={0.01}
-			ranges={{ sliderMin: 0, sliderMax: 0.5, inputMin: 0, inputMax: 0.5 }}
+			ranges={{
+				sliderMin: 0.2,
+				sliderMax: 0.4,
+				inputMin: 0.001,
+				inputMax: 2000
+			}}
 			formatter={format}
+			onValueChange={updateTubeRadius}
 		>
 			Radius of tube cross section.
 		</RangedParameter>

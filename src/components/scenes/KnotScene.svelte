@@ -19,6 +19,6 @@
 
 <T.AmbientLight intensity={0.5} />
 
-<T.Mesh {knotGeometry} dispose={false}>
+<T.Mesh geometry={knotGeometry} dispose={false}>
 	<T.MeshStandardMaterial color="royalblue" flatShading={false} />
 </T.Mesh>

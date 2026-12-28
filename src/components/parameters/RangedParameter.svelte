@@ -13,6 +13,7 @@
 			inputMax: number;
 		};
 		formatter: (x: number) => string;
+		onValueChange?: (value: number) => void;
 		validateValue?: (x: number) => string;
 	}
 
@@ -35,6 +36,7 @@
 		value = $bindable(),
 		ranges,
 		formatter,
+		onValueChange,
 		validateValue,
 		...restProps
 	}: Props = $props();
@@ -128,6 +130,7 @@
 		value = next;
 		inputValue = formatter(next);
 		inputError = '';
+		onValueChange?.(next);
 	}
 </script>
 
@@ -149,7 +152,13 @@
 		{min}
 		{max}
 		{step}
-		bind:value={() => toSliderValue(value), (v) => (value = fromSliderValue(v))}
+		bind:value={
+			() => toSliderValue(value),
+			(v) => {
+				value = fromSliderValue(v);
+				onValueChange?.(value);
+			}
+		}
 	/>
 	<form class="flex-row" onsubmit={handleOnSubmit}>
 		<input

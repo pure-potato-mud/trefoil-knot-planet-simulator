@@ -1,4 +1,4 @@
-import type { Range } from "./types";
+import type { Range } from './types';
 
 export const TAU = 2 * Math.PI;
 
@@ -22,18 +22,22 @@ export function assertFinite(x: number, name: string): void {
 	}
 }
 
-
 export function validateRange(range: Range, name: string): void {
 	assertFinite(range.start, `${name}.start`);
 	assertFinite(range.stop, `${name}.stop`);
 }
 
-export function calculateRangeSamples(ret: Float64Array, range: Range): Float64Array {
-	const amount = ret.length;
+export function calculateRangeSamples(
+	ret: Float64Array,
+	range: Range,
+	isEndIncluded: boolean
+): Float64Array {
+	const len = ret.length;
+	const amount = isEndIncluded ? len - 1 : ret.length;
 	const start = range.start;
 	const stop = range.stop;
 	const scalar = (stop - start) / amount;
-	for (let i = 0; i < amount; ++i) {
+	for (let i = 0; i < len; ++i) {
 		ret[i] = start + i * scalar;
 	}
 	return ret;

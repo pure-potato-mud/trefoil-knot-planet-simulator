@@ -1,4 +1,4 @@
-import type { Range } from "$lib/types";
+import type { Range } from '$lib/types';
 
 export interface SampleAmounts {
 	tAmount: number;
@@ -26,7 +26,7 @@ export interface ShapeCache {
 }
 
 export interface KnotCore {
-	isIncludeEnd: boolean;
+	isEndIncluded: [boolean, boolean, boolean];
 	geometrySamples: GeometrySamples;
 	ts: Float64Array;
 	us: Float64Array;

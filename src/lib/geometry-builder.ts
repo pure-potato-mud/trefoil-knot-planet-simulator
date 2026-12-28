@@ -4,25 +4,32 @@ import { assertAmount } from './shared';
 
 const INV_TAU = 0.5 * (1 / Math.PI);
 
-export function generateIndices(indeces: Uint32Array, sampleAmounts: SampleAmounts): Uint32Array {
-	const { tAmount, uAmount, vAmount } = sampleAmounts;
-	assertAmount(tAmount, 'tAmount');
-	assertAmount(uAmount, 'uAmount');
+export function generateIndices(
+	indeces: Uint32Array,
+	sampleAmounts: SampleAmounts,
+	isEndIncluded: [boolean, boolean, boolean]
+): Uint32Array {
+	const { tAmount: rawTAmount, uAmount: rawUAmount, vAmount } = sampleAmounts;
+	assertAmount(rawTAmount, 'tAmount');
+	assertAmount(rawUAmount, 'uAmount');
+	const tAmount = isEndIncluded[0] ? rawTAmount + 1 : rawTAmount;
+	const uAmount = isEndIncluded[1] ? rawUAmount + 1 : rawUAmount;
 	if (vAmount !== 1) {
 		throw new RangeError('vAmount should be 1.');
 	}
 
-	for (let i = 0; i < tAmount; ++i) {
+	for (let i = 0; i < rawTAmount; ++i) {
 		const i1 = (i + 1) % tAmount;
+		const baseRawT = i * rawUAmount;
 		const baseT = i * uAmount;
 		const baseT1 = i1 * uAmount;
-		for (let j = 0; j < uAmount; ++j) {
+		for (let j = 0; j < rawUAmount; ++j) {
 			const j1 = (j + 1) % uAmount;
 			const baseTu = baseT + j;
 			const baseTu1 = baseT + j1;
 			const baseT1u = baseT1 + j;
 			const baseT1u1 = baseT1 + j1;
-			const base = 6 * baseTu;
+			const base = 6 * (baseRawT + j);
 
 			indeces[base] = baseTu;
 			indeces[base + 1] = baseTu1;
@@ -79,6 +86,7 @@ export function buildKnotGeometry(
 	normals.needsUpdate = true;
 	geometry.setAttribute('uv', uvs);
 	uvs.needsUpdate = true;
+	geometry.computeBoundingSphere();
 
 	return geometry;
 }

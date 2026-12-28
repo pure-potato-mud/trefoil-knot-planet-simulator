@@ -18,7 +18,7 @@
 </script>
 
 <div class="param-explain" class:expanded={isDetailExpanded}>
-	<b>{name}</b><br/>
+	<b>{name}</b><br />
 	{@render description?.()}
 </div>
 <div class="param-header flex-row">

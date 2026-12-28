@@ -19,10 +19,10 @@ export default defineConfig({
 			}
 		]
 	},
-  resolve: {
-    alias: {
-      // 將 $lib 指向 src/lib 資料夾
-      $lib: path.resolve('./src/lib'),
-    },
-  },
+	resolve: {
+		alias: {
+			// 將 $lib 指向 src/lib 資料夾
+			$lib: path.resolve('./src/lib')
+		}
+	}
 });
