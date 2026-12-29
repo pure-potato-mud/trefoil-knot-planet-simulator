@@ -1,6 +1,7 @@
 import type { Range } from './types';
 
 export const TAU = 2 * Math.PI;
+export const INV_TAU = 0.5 * (1 / Math.PI);
 
 export function euclideanModulo(value: number, modulus: number): number {
 	return ((value % modulus) + modulus) % modulus;

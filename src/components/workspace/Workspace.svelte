@@ -1,7 +1,7 @@
 <script lang="ts">
-	import NavigationRail from './navigation-rail/NavigationRail.svelte';
-	import KnotPanel from './panels/KnotPanel.svelte';
-	import KnotScene from './scenes/KnotScene.svelte';
+	import NavigationRail from '../navigation-rail/NavigationRail.svelte';
+	import KnotPanel from '../panels/KnotPanel.svelte';
+	import KnotScene from '../scenes/KnotScene.svelte';
 
 	import { Canvas, T } from '@threlte/core';
 	import { OrbitControls } from '@threlte/extras';

@@ -18,6 +18,8 @@ export type {
 	SampleConfig
 } from './internal/types';
 export {
+	calculateIndices,
+	calculateKnotUvs,
 	calculateSurfaceNormal,
 	createKnotCalculationData,
 	updateShapeCache,

@@ -7,18 +7,22 @@ import {
 	calculateSurfaceNormal,
 	calculateGeometrySamples,
 	createKnotCalculationData,
-	updateShapeCache
+	updateShapeCache,
+	calculateIndices,
+	calculateKnotUvs
 } from '$lib/knot-geometry';
 import type { Range } from '$lib/types';
 import { TAU } from '$lib/shared';
-import { buildKnotGeometry, calculateKnotUvs, generateIndices } from '$lib/geometry-builder';
+import { buildKnotGeometry } from './geometry-helper';
 
 const DEFAULT_ASPECT_RATIO = 9.098504293;
 const DEFAULT_TUBE_RADIUS = 0.25;
 
-function createKnotGeometryUpdater() {
-	const rawTAmount = 181;
-	const rawUAmount = 21;
+function createGeometryBuffers(
+	rawTAmount: number,
+	rawUAmount: number,
+	isEndIncluded: [boolean, boolean, boolean]
+) {
 	const sampleAmounts: SampleAmounts = { tAmount: rawTAmount, uAmount: rawUAmount, vAmount: 1 };
 	const uSampleRange: Range = { start: 0, stop: TAU };
 	const shapeCache: ShapeCache = {
@@ -29,13 +33,12 @@ function createKnotGeometryUpdater() {
 		arcTrigScalar: 0
 	};
 
-	const isEndIncluded: [boolean, boolean, boolean] = [true, true, false];
 	const tAmount = isEndIncluded[0] ? rawTAmount - 1 : rawTAmount;
 	const uAmount = isEndIncluded[1] ? rawUAmount - 1 : rawUAmount;
 
 	const knotCalculationBuffer = createKnotCalculationData(sampleAmounts, isEndIncluded, false);
 	const knotIndices = new BufferAttribute(
-		generateIndices(new Uint32Array(6 * tAmount * uAmount), sampleAmounts, isEndIncluded),
+		calculateIndices(new Uint32Array(6 * tAmount * uAmount), sampleAmounts, isEndIncluded),
 		1
 	);
 	const knotPosBuffer = new Float32Array(
@@ -48,6 +51,42 @@ function createKnotGeometryUpdater() {
 
 	const knotUvsBuffer = new Float32Array(2 * rawTAmount * rawUAmount);
 	const knotUvs = new BufferAttribute(knotUvsBuffer, 2);
+
+	return {
+		shapeCache,
+		sampleAmounts,
+		uSampleRange,
+		knotCalculationBuffer,
+		knotPosBuffer,
+		knotRawNormals,
+		knotNormalsBuffer,
+		knotUvsBuffer,
+		knotPos,
+		knotIndices,
+		knotNormals,
+		knotUvs
+	};
+}
+
+function createGeometryUpdater() {
+	const rawTAmount = 181;
+	const rawUAmount = 21;
+	const isEndIncluded: [boolean, boolean, boolean] = [true, true, false];
+
+	const {
+		shapeCache,
+		sampleAmounts,
+		uSampleRange,
+		knotCalculationBuffer,
+		knotPosBuffer,
+		knotRawNormals,
+		knotNormalsBuffer,
+		knotUvsBuffer,
+		knotPos,
+		knotIndices,
+		knotNormals,
+		knotUvs
+	} = createGeometryBuffers(rawTAmount, rawUAmount, isEndIncluded);
 
 	return (geometry: BufferGeometry, aspectRatio: number, tubeRadius: number) => {
 		const shape: Shape = { aspectRatio: aspectRatio, tubeRadius: tubeRadius };
@@ -70,9 +109,13 @@ function createKnotGeometryUpdater() {
 }
 
 export class KnotWorkbench {
+	/* slider values (need const `DEFAULT_*`) */
 	aspectRatio = $state(DEFAULT_ASPECT_RATIO);
 	tubeRadius = $state(DEFAULT_TUBE_RADIUS);
-	sceneTrigger = $state<(() => void) | undefined>(undefined);
+
+	/* other */
+	sceneTrigger: (() => void) | undefined = $state(undefined);
+	isCreatingSampling = $state(false);
 	readonly geometry = new BufferGeometry();
 
 	onReset = () => {
@@ -81,7 +124,7 @@ export class KnotWorkbench {
 	};
 
 	constructor() {
-		const updateGeometry = createKnotGeometryUpdater();
+		const updateGeometry = createGeometryUpdater();
 
 		$effect(() => {
 			updateGeometry(this.geometry, this.aspectRatio, this.tubeRadius);

@@ -1,4 +1,11 @@
-import { assertAmount, calculateRangeSamples, det, euclideanModulo, TAU } from '$lib/shared';
+import {
+	assertAmount,
+	calculateRangeSamples,
+	det,
+	euclideanModulo,
+	INV_TAU,
+	TAU
+} from '$lib/shared';
 import type { Range } from '$lib/types';
 
 import type {
@@ -435,4 +442,72 @@ export function calculateSurfaceNormal(outNormals: Float64Array, geometrySamples
 		outNormals[baseNor + 2] = -crossTuZ * invCorssNorm;
 	}
 	return outNormals;
+}
+
+export function calculateIndices(
+	indeces: Uint32Array,
+	sampleAmounts: SampleAmounts,
+	isEndIncluded: [boolean, boolean, boolean]
+): Uint32Array {
+	const { tAmount: rawTAmount, uAmount: rawUAmount, vAmount } = sampleAmounts;
+	assertAmount(rawTAmount, 'tAmount');
+	assertAmount(rawUAmount, 'uAmount');
+	const tAmount = isEndIncluded[0] ? rawTAmount - 1 : rawTAmount;
+	const uAmount = isEndIncluded[1] ? rawUAmount - 1 : rawUAmount;
+	if (vAmount !== 1) {
+		throw new RangeError('vAmount should be 1.');
+	}
+
+	for (let i = 0; i < tAmount; ++i) {
+		const i1 = (i + 1) % rawTAmount;
+		const baseT = i * uAmount;
+		const baseRawT = i * rawUAmount;
+		const baseRawT1 = i1 * rawUAmount;
+		for (let j = 0; j < uAmount; ++j) {
+			const j1 = (j + 1) % rawUAmount;
+			const baseTu = baseRawT + j;
+			const baseTu1 = baseRawT + j1;
+			const baseT1u = baseRawT1 + j;
+			const baseT1u1 = baseRawT1 + j1;
+			const base = 6 * (baseT + j);
+
+			indeces[base] = baseTu;
+			indeces[base + 1] = baseTu1;
+			indeces[base + 2] = baseT1u;
+			indeces[base + 3] = baseT1u;
+			indeces[base + 4] = baseTu1;
+			indeces[base + 5] = baseT1u1;
+		}
+	}
+
+	return indeces;
+}
+
+export function calculateKnotUvs(
+	uvs: Float32Array,
+	sampleAmounts: SampleAmounts,
+	geometrySamples: GeometrySamples
+) {
+	const { tAmount, uAmount, vAmount } = sampleAmounts;
+	assertAmount(tAmount, 'tAmount');
+	assertAmount(uAmount, 'uAmount');
+	if (vAmount !== 1) {
+		throw new RangeError('vAmount should be 1.');
+	}
+
+	const { localPositions } = geometrySamples;
+
+	for (let i = 0; i < tAmount; ++i) {
+		const baseT = i * uAmount;
+		for (let j = 0; j < uAmount; ++j) {
+			const base = baseT + j;
+			const baseUv = 2 * base;
+			const basePos = 3 * base;
+
+			uvs[baseUv] = localPositions[basePos] * INV_TAU;
+			uvs[baseUv + 1] = localPositions[basePos + 1] * INV_TAU;
+		}
+	}
+
+	return uvs;
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Workspace from './components/Workspace.svelte';
+	import Workspace from './components/workspace/Workspace.svelte';
 
 	type Language = 'zh-tw' | 'en';
 
