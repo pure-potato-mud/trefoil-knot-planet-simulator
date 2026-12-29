@@ -6,11 +6,13 @@
 	let {
 		aspectRatio = $bindable(),
 		tubeRadius = $bindable(),
-		format
+		format,
+		formatGrouping
 	}: {
 		aspectRatio: number;
 		tubeRadius: number;
 		format: (x: number) => string;
+		formatGrouping: (x: number) => string;
 	} = $props();
 
 	const twoWithEpsilon = 2 + 1e-15;
@@ -65,5 +67,21 @@
 		>
 			Radius of tube cross section.
 		</RangedParameter>
+	</ParameterClass>
+	<ParameterClass name="Sampling Parameters">
+		<RangedParameter
+			name="Knot Sample Amount"
+			scale="linear-integer"
+			value={2}
+			ranges={{ sliderMin: 2, sliderMax: 1000, inputMin: 2, inputMax: 10000 }}
+			formatter={formatGrouping}
+		></RangedParameter>
+		<RangedParameter
+			name="Tube Sample Amount"
+			scale="linear-integer"
+			value={2}
+			ranges={{ sliderMin: 2, sliderMax: 1000, inputMin: 2, inputMax: 10000 }}
+			formatter={formatGrouping}
+		></RangedParameter>
 	</ParameterClass>
 </ParameterPanel>

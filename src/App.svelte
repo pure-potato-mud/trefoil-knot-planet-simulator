@@ -21,9 +21,16 @@
 		maximumFractionDigits: 9,
 		useGrouping: false
 	});
+	const formatterGrouping = Intl.NumberFormat(undefined, {
+		maximumFractionDigits: 9,
+		useGrouping: true
+	});
 
 	function format(x: number): string {
 		return formatter.format(x);
+	}
+	function formatGrouping(x: number): string {
+		return formatterGrouping.format(x);
 	}
 </script>
 
@@ -47,7 +54,12 @@
 	<aside class="flex-row right-border">
 		<NavigationRail />
 		<div class="panel flex-1">
-			<KnotPanel bind:aspectRatio={knot.aspectRatio} bind:tubeRadius={knot.tubeRadius} {format} />
+			<KnotPanel
+				bind:aspectRatio={knot.aspectRatio}
+				bind:tubeRadius={knot.tubeRadius}
+				{format}
+				{formatGrouping}
+			/>
 		</div>
 	</aside>
 	<div class="viewport-3d flex-1">

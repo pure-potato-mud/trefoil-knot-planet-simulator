@@ -82,11 +82,11 @@
 	const maxValue = $derived(fromSliderValue(inputMax));
 
 	let inputEl: HTMLInputElement | undefined = $state();
-	let inputValue = $state(untrack(() => formatter(value)));
+	let inputValue = $state(untrack(() => String(value)));
 	let inputError = $state('');
 
 	$effect(() => {
-		inputValue = formatter(value);
+		inputValue = String(value);
 		inputError = '';
 	});
 
@@ -128,7 +128,7 @@
 		}
 
 		value = next;
-		inputValue = formatter(next);
+		inputValue = String(next);
 		inputError = '';
 		onValueChange?.(next);
 	}
@@ -136,7 +136,7 @@
 
 {#snippet rangedHeader()}
 	<span>
-		allowed range: <code>[{minValue}, {maxValue}]</code>
+		allowed range: [{formatter(minValue)} ~ {formatter(maxValue)}]
 	</span>
 	<br />
 
