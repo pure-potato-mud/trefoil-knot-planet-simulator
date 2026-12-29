@@ -57,6 +57,7 @@
 			<KnotPanel
 				bind:aspectRatio={knot.aspectRatio}
 				bind:tubeRadius={knot.tubeRadius}
+				onReset={knot.onReset}
 				{format}
 				{formatGrouping}
 			/>

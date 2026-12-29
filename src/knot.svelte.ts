@@ -13,11 +13,19 @@ import type { Range } from '$lib/types';
 import { TAU } from '$lib/shared';
 import { buildKnotGeometry, calculateKnotUvs, generateIndices } from '$lib/geometry-builder';
 
+const defaultAspectRatio = 9.098504293;
+const defaultTubeRadius = 0.25;
+
 export class KnotWorkbench {
-	aspectRatio = $state(9.098504293);
-	tubeRadius = $state(0.25);
+	aspectRatio = $state(defaultAspectRatio);
+	tubeRadius = $state(defaultTubeRadius);
 	sceneTrigger = $state<(() => void) | undefined>(undefined);
 	readonly geometry = new BufferGeometry();
+
+	onReset=()=>{
+		this.aspectRatio = defaultAspectRatio;
+		this.tubeRadius = defaultTubeRadius;
+	}
 
 	constructor() {
 		const rawTAmount = 181;

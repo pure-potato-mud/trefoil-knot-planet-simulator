@@ -6,11 +6,13 @@
 	let {
 		aspectRatio = $bindable(),
 		tubeRadius = $bindable(),
+		onReset,
 		format,
 		formatGrouping
 	}: {
 		aspectRatio: number;
 		tubeRadius: number;
+		onReset: ()=>void;
 		format: (x: number) => string;
 		formatGrouping: (x: number) => string;
 	} = $props();
@@ -36,14 +38,14 @@
 	}
 </script>
 
-<ParameterPanel name="Knot Geometry Generator">
+<ParameterPanel name="Knot Geometry Generator" {onReset}>
 	<ParameterClass name="Shape Parameters">
 		<RangedParameter
 			name="Aspect Ratio"
 			scale="linear"
 			bind:value={aspectRatio}
 			sliderStep={0.01}
-			ranges={{ sliderMin: 5, sliderMax: 10, inputMin: 5, inputMax: 2000 }}
+			ranges={{ sliderMin: 5, sliderMax: 10, inputMin: 5, inputMax: 3000 }}
 			formatter={format}
 			onValueChange={updateAspectRatio}
 		>
