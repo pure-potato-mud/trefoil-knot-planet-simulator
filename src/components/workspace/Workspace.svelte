@@ -58,7 +58,7 @@
 				/>
 			</T.PerspectiveCamera>
 			<KnotScene
-				knotGeometry={knot.geometry}
+				knotGeometry={knot.previewGeometry}
 				onready={(fn: () => void) => (knot.sceneTrigger = fn)}
 			/>
 		</Canvas>
