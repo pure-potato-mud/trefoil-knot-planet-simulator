@@ -81,12 +81,16 @@
 		</RangedParameter>
 	</ParameterClass>
 	<ParameterClass name="Sampling Parameters">
+		<span>
+			<b>Notice</b>: these sample amount parameters are NOT for preview, the sample parameters of
+			preview model CANNOT change at here.	
+		</span>
 		<RangedParameter
 			{disabled}
 			name="Knot Sample Amount"
 			scale="linear-integer"
 			bind:value={tAmount}
-			ranges={{ sliderMin: 2, sliderMax: 1000, inputMin: 2, inputMax: 10000 }}
+			ranges={{ sliderMin: 2, sliderMax: 1000, inputMin: 2, inputMax: 5000 }}
 			formatter={formatGrouping}
 		></RangedParameter>
 		<RangedParameter
@@ -94,7 +98,7 @@
 			name="Tube Sample Amount"
 			scale="linear-integer"
 			bind:value={uAmount}
-			ranges={{ sliderMin: 2, sliderMax: 1000, inputMin: 2, inputMax: 10000 }}
+			ranges={{ sliderMin: 2, sliderMax: 1000, inputMin: 2, inputMax: 5000 }}
 			formatter={formatGrouping}
 		></RangedParameter>
 		<div class="flex-row">

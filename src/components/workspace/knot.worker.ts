@@ -16,18 +16,10 @@ self.onmessage = (
 	const { aspectRatio, tubeRadius, tAmount, uAmount } = event.data;
 	const calculateSample = createKnotSampleCalculator(tAmount, uAmount, isEndIncluded);
 	const samples = calculateSample(aspectRatio, tubeRadius);
-	const { knotPosBuffer, knotIndicesBuffer, knotNormalsBuffer, knotUvsBuffer, sampleAmounts } =
-		samples;
+	const { knotPosBuffer, knotIndicesBuffer, knotNormalsBuffer, knotUvsBuffer } = samples;
 
 	self.postMessage(
-		{
-			knotPosBuffer,
-			knotIndicesBuffer,
-			knotNormalsBuffer,
-			knotUvsBuffer,
-			sampleAmounts,
-			isEndIncluded
-		},
+		samples,
 		[knotPosBuffer.buffer, knotIndicesBuffer.buffer, knotNormalsBuffer.buffer, knotUvsBuffer.buffer]
 	);
 };

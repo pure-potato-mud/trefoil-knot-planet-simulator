@@ -59,11 +59,12 @@ export function createKnotSampleCalculator(
 			knotCalculationBuffer,
 			sampleConfig
 		);
+		calculateIndices(knotIndicesBuffer, sampleAmounts, isEndIncluded);
 		knotPosBuffer.set(geometrySamples.globalPositions);
 		calculateSurfaceNormal(knotRawNormals, geometrySamples);
 		knotNormalsBuffer.set(knotRawNormals);
 		calculateKnotUvs(knotUvsBuffer, sampleAmounts, geometrySamples);
-		return { knotPosBuffer, knotIndicesBuffer, knotNormalsBuffer, knotUvsBuffer, sampleAmounts };
+		return { knotPosBuffer, knotIndicesBuffer, knotNormalsBuffer, knotUvsBuffer };
 	};
 }
 
@@ -74,22 +75,10 @@ export function updateGeometry(
 		knotIndicesBuffer: Uint32Array;
 		knotNormalsBuffer: Float32Array;
 		knotUvsBuffer: Float32Array;
-		sampleAmounts: SampleAmounts;
-		isEndIncluded: [boolean, boolean, boolean];
 	}
 ) {
-	const {
-		knotPosBuffer,
-		knotIndicesBuffer,
-		knotNormalsBuffer,
-		knotUvsBuffer,
-		sampleAmounts,
-		isEndIncluded
-	} = buffers;
-	const knotIndices = new BufferAttribute(
-		calculateIndices(knotIndicesBuffer, sampleAmounts, isEndIncluded),
-		1
-	);
+	const { knotPosBuffer, knotIndicesBuffer, knotNormalsBuffer, knotUvsBuffer } = buffers;
+	const knotIndices = new BufferAttribute(knotIndicesBuffer, 1);
 	const knotPos = new BufferAttribute(knotPosBuffer, 3);
 	const knotNormals = new BufferAttribute(knotNormalsBuffer, 3);
 	const knotUvs = new BufferAttribute(knotUvsBuffer, 2);
@@ -106,6 +95,7 @@ export class KnotWorkbench {
 	/* other */
 	sceneTrigger: (() => void) | undefined = $state(undefined);
 	areSamplesCreating = $state(false);
+	readonly previewGeometry = new BufferGeometry();
 	readonly geometry = new BufferGeometry();
 
 	#worker!: Worker;
@@ -143,19 +133,21 @@ export class KnotWorkbench {
 					knotIndicesBuffer: Uint32Array;
 					knotNormalsBuffer: Float32Array;
 					knotUvsBuffer: Float32Array;
+					sampleAmounts: SampleAmounts;
+					isEndIncluded: [boolean, boolean, boolean];
 				}>
 			) => {
-				void e;
+				updateGeometry(this.geometry, e.data);
 				this.areSamplesCreating = false;
 			};
 
 			this.#worker.onerror = (e: ErrorEvent) => {
-				console.error('LightMapWorker error:', e.message, e.error);
+				console.error('KnotWorker error:', e.message, e.error);
 				this.areSamplesCreating = false;
 			};
 
 			this.#worker.onmessageerror = (e: MessageEvent) => {
-				console.error('LightMapWorker message error:', e);
+				console.error('KnotWorker message error:', e);
 				this.areSamplesCreating = false;
 			};
 
@@ -166,7 +158,7 @@ export class KnotWorkbench {
 
 		$effect(() => {
 			const buffers = calculateSample(this.aspectRatio, this.tubeRadius);
-			updateGeometry(this.geometry, { ...buffers, isEndIncluded });
+			updateGeometry(this.previewGeometry, buffers);
 			this.sceneTrigger?.();
 		});
 	}
