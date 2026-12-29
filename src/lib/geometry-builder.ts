@@ -12,24 +12,24 @@ export function generateIndices(
 	const { tAmount: rawTAmount, uAmount: rawUAmount, vAmount } = sampleAmounts;
 	assertAmount(rawTAmount, 'tAmount');
 	assertAmount(rawUAmount, 'uAmount');
-	const tAmount = isEndIncluded[0] ? rawTAmount + 1 : rawTAmount;
-	const uAmount = isEndIncluded[1] ? rawUAmount + 1 : rawUAmount;
+	const tAmount = isEndIncluded[0] ? rawTAmount - 1 : rawTAmount;
+	const uAmount = isEndIncluded[1] ? rawUAmount - 1 : rawUAmount;
 	if (vAmount !== 1) {
 		throw new RangeError('vAmount should be 1.');
 	}
 
-	for (let i = 0; i < rawTAmount; ++i) {
-		const i1 = (i + 1) % tAmount;
-		const baseRawT = i * rawUAmount;
+	for (let i = 0; i < tAmount; ++i) {
+		const i1 = (i + 1) % rawTAmount;
 		const baseT = i * uAmount;
-		const baseT1 = i1 * uAmount;
-		for (let j = 0; j < rawUAmount; ++j) {
-			const j1 = (j + 1) % uAmount;
-			const baseTu = baseT + j;
-			const baseTu1 = baseT + j1;
-			const baseT1u = baseT1 + j;
-			const baseT1u1 = baseT1 + j1;
-			const base = 6 * (baseRawT + j);
+		const baseRawT = i * rawUAmount;
+		const baseRawT1 = i1 * rawUAmount;
+		for (let j = 0; j < uAmount; ++j) {
+			const j1 = (j + 1) % rawUAmount;
+			const baseTu = baseRawT + j;
+			const baseTu1 = baseRawT + j1;
+			const baseT1u = baseRawT1 + j;
+			const baseT1u1 = baseRawT1 + j1;
+			const base = 6 * (baseT + j);
 
 			indeces[base] = baseTu;
 			indeces[base + 1] = baseTu1;

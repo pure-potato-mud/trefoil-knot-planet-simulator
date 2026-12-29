@@ -74,11 +74,7 @@ export function createKnotCalculationData(
 	isIncludeEnd: [boolean, boolean, boolean],
 	isDebugging: boolean
 ): KnotCalculationData {
-	const { tAmount: rawTAmount, uAmount: rawUAmount, vAmount: rawVAmount } = sampleAmounts;
-
-	const tAmount = isIncludeEnd[0] ? rawTAmount + 1 : rawTAmount;
-	const uAmount = isIncludeEnd[1] ? rawUAmount + 1 : rawUAmount;
-	const vAmount = isIncludeEnd[2] ? rawVAmount + 1 : rawVAmount;
+	const { tAmount, uAmount, vAmount } = sampleAmounts;
 
 	const tuvAmount = tAmount * uAmount * vAmount;
 	return {

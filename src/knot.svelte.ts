@@ -20,8 +20,8 @@ export class KnotWorkbench {
 	readonly geometry = new BufferGeometry();
 
 	constructor() {
-		const rawTAmount = 180;
-		const rawUAmount = 20;
+		const rawTAmount = 181;
+		const rawUAmount = 21;
 		const sampleAmounts: SampleAmounts = { tAmount: rawTAmount, uAmount: rawUAmount, vAmount: 1 };
 		const uSampleRange: Range = { start: 0, stop: TAU };
 		const shapeCache: ShapeCache = {
@@ -33,23 +33,23 @@ export class KnotWorkbench {
 		};
 
 		const isEndIncluded: [boolean, boolean, boolean] = [true, true, false];
-		const tAmount = isEndIncluded[0] ? rawTAmount + 1 : rawTAmount;
-		const uAmount = isEndIncluded[0] ? rawUAmount + 1 : rawUAmount;
+		const tAmount = isEndIncluded[0] ? rawTAmount - 1 : rawTAmount;
+		const uAmount = isEndIncluded[0] ? rawUAmount - 1 : rawUAmount;
 
 		const knotCalculationBuffer = createKnotCalculationData(sampleAmounts, isEndIncluded, false);
 		const knotIndices = new BufferAttribute(
-			generateIndices(new Uint32Array(6 * rawTAmount * rawUAmount), sampleAmounts, isEndIncluded),
+			generateIndices(new Uint32Array(6 * tAmount * uAmount), sampleAmounts, isEndIncluded),
 			1
 		);
 		const knotPosBuffer = new Float32Array(
 			knotCalculationBuffer.core.geometrySamples.globalPositions.length
 		);
 		const knotPos = new BufferAttribute(knotPosBuffer, 3);
-		const knotRawNormals = new Float64Array(3 * tAmount * uAmount);
-		const knotNormalsBuffer = new Float32Array(3 * tAmount * uAmount);
+		const knotRawNormals = new Float64Array(3 * rawTAmount * rawUAmount);
+		const knotNormalsBuffer = new Float32Array(3 * rawTAmount * rawUAmount);
 		const knotNormals = new BufferAttribute(knotNormalsBuffer, 3);
 
-		const knotUvsBuffer = new Float32Array(2 * tAmount * uAmount);
+		const knotUvsBuffer = new Float32Array(2 * rawTAmount * rawUAmount);
 		const knotUvs = new BufferAttribute(knotUvsBuffer, 2);
 
 		$effect(() => {
