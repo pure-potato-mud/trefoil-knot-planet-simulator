@@ -3,6 +3,7 @@
 	import ParameterName from './ParameterName.svelte';
 
 	interface BaseProps {
+		disabled: boolean;
 		name: string;
 		children?: Snippet;
 		value: number;
@@ -31,6 +32,7 @@
 	type Props = BaseProps & NumberTypeCondProps;
 
 	let {
+		disabled,
 		name,
 		children,
 		value = $bindable(),
@@ -148,6 +150,7 @@
 		<span class="flex-1 font-mono text-align-bottom">{formatter(value)}</span>
 	</ParameterName>
 	<input
+		{disabled}
 		type="range"
 		{min}
 		{max}
@@ -162,13 +165,14 @@
 	/>
 	<form class="flex-row" onsubmit={handleOnSubmit}>
 		<input
+			{disabled}
 			bind:this={inputEl}
 			type="text"
 			inputmode="decimal"
 			class="flex-1"
 			bind:value={inputValue}
 		/>
-		<button type="submit" class="style-2">submit</button>
+		<button {disabled} type="submit" class="style-2">submit</button>
 	</form>
 </div>
 <div class="error">{inputError}</div>

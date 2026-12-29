@@ -69,6 +69,7 @@ button.style-1 {
 	--btn-1-transition: border-color 0.3s;
 	transition: var(--btn-1-transition);
 	margin-top: 6px;
+	cursor: pointer;
 
 	&:hover {
 		border-color: var(--accent-border);
@@ -90,6 +91,7 @@ button.style-2 {
 	align-items: center;
 	gap: 8px;
 	text-decoration: none;
+	cursor: pointer;
 	transition: box-shadow 0.3s;
 
 	&:hover {
@@ -157,6 +159,10 @@ input[type='range']::-moz-range-track {
 	flex-direction: column;
 }
 
+.top-border {
+	border-top: 1px solid var(--border);
+}
+
 .bottom-border {
 	border-bottom: 1px solid var(--border);
 }
@@ -187,6 +193,11 @@ input[type='range']::-moz-range-track {
 
 .text-muted {
 	color: var(--text);
+}
+
+.text-align-center {
+	display: flex;
+	align-items: center;
 }
 
 .text-align-bottom {

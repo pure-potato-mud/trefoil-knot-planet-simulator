@@ -17,7 +17,7 @@
 	let isDetailExpanded = $state(false);
 </script>
 
-<div class="param-explain" class:expanded={isDetailExpanded}>
+<div class="param-explain top-border" class:expanded={isDetailExpanded}>
 	<b>{name}</b><br />
 	{@render description?.()}
 </div>
@@ -36,12 +36,16 @@
 <style>
 	div.param-explain {
 		height: 0;
+		padding-top: 0;
 		overflow-y: scroll;
-		transition: height 0.2s ease;
+		transition:
+			padding-top 0.2s ease,
+			height 0.2s ease;
 	}
 
 	div.param-explain.expanded {
 		height: 108px;
+		padding-top: 4px;
 	}
 
 	button {

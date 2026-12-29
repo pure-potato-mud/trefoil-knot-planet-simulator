@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
+
 	const {
 		isNavExpanded,
 		shortLabel,
@@ -12,7 +14,11 @@
 
 <button type="button" class="style-1 expandable" class:expanded={isNavExpanded}>
 	{shortLabel}
-	<span class="expandable" class:expanded={isNavExpanded}>{longLabel}</span>
+	{#if isNavExpanded}
+		<span in:fade={{ delay: 150, duration: 150 }} out:fade={{ duration: 100 }}>
+			{longLabel}
+		</span>
+	{/if}
 </button>
 
 <style>
@@ -25,6 +31,8 @@
 			var(--btn-1-transition),
 			width 0.15s ease 0.1s;
 		display: flex;
+		overflow: hidden;
+		white-space: nowrap;
 	}
 
 	button.expanded {
@@ -37,12 +45,5 @@
 	span {
 		color: inherit;
 		padding: 0 5px;
-		opacity: 0;
-		transition: opacity 0.1s ease;
-	}
-
-	span.expanded {
-		opacity: 1;
-		transition: opacity 0.15s ease 0.15s;
 	}
 </style>

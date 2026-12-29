@@ -4,15 +4,23 @@
 	import RangedParameter from '../parameters/RangedParameter.svelte';
 
 	let {
+		disabled,
 		aspectRatio = $bindable(),
 		tubeRadius = $bindable(),
+		tAmount = $bindable(),
+		uAmount = $bindable(),
 		onReset,
+		onCalculate,
 		format,
 		formatGrouping
 	}: {
+		disabled: boolean;
 		aspectRatio: number;
 		tubeRadius: number;
-		onReset: ()=>void;
+		tAmount: number;
+		uAmount: number;
+		onReset: () => void;
+		onCalculate: () => void;
 		format: (x: number) => string;
 		formatGrouping: (x: number) => string;
 	} = $props();
@@ -38,9 +46,10 @@
 	}
 </script>
 
-<ParameterPanel name="Knot Geometry Generator" {onReset}>
+<ParameterPanel resetDisabled={disabled} name="Knot Geometry Generator" {onReset}>
 	<ParameterClass name="Shape Parameters">
 		<RangedParameter
+			{disabled}
 			name="Aspect Ratio"
 			scale="linear"
 			bind:value={aspectRatio}
@@ -54,6 +63,7 @@
 			Aspect Ratio is the ratio of width to height.
 		</RangedParameter>
 		<RangedParameter
+			{disabled}
 			name="Tube Radius"
 			scale="linear"
 			bind:value={tubeRadius}
@@ -72,18 +82,36 @@
 	</ParameterClass>
 	<ParameterClass name="Sampling Parameters">
 		<RangedParameter
+			{disabled}
 			name="Knot Sample Amount"
 			scale="linear-integer"
-			value={2}
+			bind:value={tAmount}
 			ranges={{ sliderMin: 2, sliderMax: 1000, inputMin: 2, inputMax: 10000 }}
 			formatter={formatGrouping}
 		></RangedParameter>
 		<RangedParameter
+			{disabled}
 			name="Tube Sample Amount"
 			scale="linear-integer"
-			value={2}
+			bind:value={uAmount}
 			ranges={{ sliderMin: 2, sliderMax: 1000, inputMin: 2, inputMax: 10000 }}
 			formatter={formatGrouping}
 		></RangedParameter>
+		<div class="flex-row">
+			<span class="flex-1 text-primary text-align-center">
+				<b>
+					Total Sample Amount: {formatGrouping(tAmount * uAmount)}
+				</b>
+			</span>
+			<button {disabled} type="button" class="style-2" onclick={onCalculate}>
+				Calculate Samples
+			</button>
+		</div>
 	</ParameterClass>
 </ParameterPanel>
+
+<style>
+	span {
+		padding: 2px;
+	}
+</style>

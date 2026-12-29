@@ -31,9 +31,13 @@
 		<NavigationRail />
 		<div class="panel flex-1">
 			<KnotPanel
+				disabled={knot.areSamplesCreating}
 				bind:aspectRatio={knot.aspectRatio}
 				bind:tubeRadius={knot.tubeRadius}
+				bind:tAmount={knot.tAmount}
+				bind:uAmount={knot.uAmount}
 				onReset={knot.onReset}
+				onCalculate={knot.onCalculate}
 				{format}
 				{formatGrouping}
 			/>
