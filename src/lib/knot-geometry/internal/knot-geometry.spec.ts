@@ -15,11 +15,13 @@ const TAU = 2 * Math.PI;
 
 // Exact comparisons and numerical comparisons are deliberately configured separately.
 // Adjust these constants to tune the whole spec without editing individual assertions.
-const EPSILON_EXACT = 1e-12;
-const EPSILON_NUMERICAL = 2e-5;
-const EPSILON_DERIVATIVE = 2e-4;
+const EPSILON_EXACT = 12;
+const EPSILON_NUMERICAL = 5;
+const EPSILON_DERIVATIVE = 4;
 const FINITE_DIFFERENCE_STEP = 1e-5;
 
+const defaultUAmount = 4;
+const defaultVAmount = 3;
 const TEST_SHAPE: Shape = {
 	aspectRatio: 8,
 	tubeRadius: 0.5
@@ -30,7 +32,7 @@ function makeShapeCache(shape = TEST_SHAPE): ShapeCache {
 }
 
 function closeTo(actual: number, expected: number, epsilon = EPSILON_NUMERICAL) {
-	expect(Math.abs(actual - expected)).toBeLessThanOrEqual(epsilon);
+	expect(actual).toBeCloseTo(expected, epsilon);
 }
 
 function vectorLength(x: number, y: number, z: number) {
@@ -39,17 +41,6 @@ function vectorLength(x: number, y: number, z: number) {
 
 function dot(ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
 	return ax * bx + ay * by + az * bz;
-}
-
-function cross(
-	ax: number,
-	ay: number,
-	az: number,
-	bx: number,
-	by: number,
-	bz: number
-): [number, number, number] {
-	return [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
 }
 
 function curve(shape: ShapeCache, t: number): [number, number, number] {
@@ -244,7 +235,8 @@ describe('integrateRotationDrifts', () => {
 	it('does not add a wraparound interval when the endpoint is already included', () => {
 		const core = makeDriftCore([0, Math.PI / 2, Math.PI, TAU], [1, 2, 3, 4], true);
 		const thetaNet = integrateRotationDrifts(core);
-		const expectedIntegral = (1.5 + 2.5 + 3.5) * (Math.PI / 2) + 0.5 * (3 + 4) * Math.PI;
+		const expectedIntegral =
+			0.5 * ((1 + 2) * (Math.PI / 2) + (2 + 3) * (Math.PI / 2) + (3 + 4) * Math.PI);
 
 		closeTo(thetaNet, ((expectedIntegral % TAU) + TAU) % TAU);
 	});
@@ -269,7 +261,7 @@ describe('assembleGeometrySamples', () => {
 	function makeCalculatedData(tAmount = 9, debugging = true) {
 		const shape = makeShapeCache();
 		const data = createKnotCalculationData(
-			{ tAmount, uAmount: 4, vAmount: 3 },
+			{ tAmount, uAmount: defaultUAmount, vAmount: defaultVAmount },
 			[false, false, false],
 			debugging
 		);
@@ -285,18 +277,22 @@ describe('assembleGeometrySamples', () => {
 	}
 
 	it('allocates the expected primary and debug buffers', () => {
+		const tAmount = 7;
+		const uAmount = 5;
+		const vAmount = 3;
+		const tuvAmount = tAmount * uAmount * vAmount;
 		const data = createKnotCalculationData(
-			{ tAmount: 7, uAmount: 5, vAmount: 3 },
+			{ tAmount, uAmount, vAmount },
 			[false, false, false],
 			true
 		);
-		expect(data.core.geometrySamples.localPositions).toHaveLength(3 * 7 * 5 * 3);
-		expect(data.core.geometrySamples.globalPositions).toHaveLength(3 * 7 * 5 * 3);
-		expect(data.core.geometrySamples.jacobians).toHaveLength(9 * 7 * 5 * 3);
-		expect(data.debug?.rawFrame).toHaveLength(6 * 7);
-		expect(data.debug?.derivativeRawFrame).toHaveLength(6 * 7);
-		expect(data.debug?.frame).toHaveLength(6 * 7);
-		expect(data.debug?.derivativeFrame).toHaveLength(6 * 7);
+		expect(data.core.geometrySamples.localPositions).toHaveLength(3 * tuvAmount);
+		expect(data.core.geometrySamples.globalPositions).toHaveLength(3 * tuvAmount);
+		expect(data.core.geometrySamples.jacobians).toHaveLength(9 * tuvAmount);
+		expect(data.debug?.rawFrame).toHaveLength(6 * tAmount);
+		expect(data.debug?.derivativeRawFrame).toHaveLength(6 * tAmount);
+		expect(data.debug?.frame).toHaveLength(6 * tAmount);
+		expect(data.debug?.derivativeFrame).toHaveLength(6 * tAmount);
 	});
 
 	it('writes local coordinates in T-major, then U, then V order', () => {
@@ -306,8 +302,8 @@ describe('assembleGeometrySamples', () => {
 		const expectedVs = [0.2, 0.4, 0.6];
 
 		for (let t = 0; t < 5; ++t) {
-			for (let u = 0; u < 4; ++u) {
-				for (let v = 0; v < 3; ++v) {
+			for (let u = 0; u < defaultUAmount; ++u) {
+				for (let v = 0; v < defaultVAmount; ++v) {
 					const index = 3 * ((t * 4 + u) * 3 + v);
 					closeTo(localPositions[index], data.core.ts[t], EPSILON_EXACT);
 					closeTo(localPositions[index + 1], expectedUs[u], EPSILON_EXACT);
@@ -323,7 +319,7 @@ describe('assembleGeometrySamples', () => {
 
 		for (let t = 0; t < 7; ++t) {
 			const expected = curve(shape, data.core.ts[t]);
-			const index = 3 * (t * 4 * 3);
+			const index = 3 * (t * defaultUAmount * defaultVAmount);
 			for (let axis = 0; axis < 3; ++axis) {
 				closeTo(globalPositions[index + axis], expected[axis], EPSILON_NUMERICAL);
 			}
@@ -331,7 +327,7 @@ describe('assembleGeometrySamples', () => {
 	});
 
 	it('writes unit, mutually orthogonal raw and corrected frame vectors', () => {
-		const { data } = assembleAt(13, { start: -0.3, stop: 1.7 }, { start: 0.1, stop: 0.9 });
+		const { data } = assembleAt(13, { start: -0.3, stop: 1.7 }, { start: 0.1, stop: 0.9 }, true);
 		const debug = data.debug!;
 		for (let i = 0; i < data.core.ts.length; ++i) {
 			const base = 6 * i;
@@ -359,25 +355,6 @@ describe('assembleGeometrySamples', () => {
 		for (let i = 2; i < data.core.ts.length - 2; ++i) {
 			const t = data.core.ts[i];
 			const makeFrameAt = (sampleT: number, corrected: boolean) => {
-				const localCore = createCore(1);
-				localCore.ts[0] = sampleT;
-				const localData = createKnotCalculationData(
-					{ tAmount: 1, uAmount: 1, vAmount: 1 },
-					[false, false, false],
-					true
-				);
-				localData.core.ts[0] = sampleT;
-				// Recalculate the curve components at this exact parameter by using
-				// the production routine's parameter inversion at a matching sample.
-				const tempCore = createCore(3);
-				tempCore.ts[0] = 0;
-				tempCore.ts[1] = sampleT;
-				tempCore.ts[2] = TAU;
-				// A direct exact-parameter frame reference is evaluated below instead.
-				void localCore;
-				void localData;
-				void tempCore;
-				const radial = 1 + shape.a * Math.cos(3 * sampleT);
 				const derivative = curveDerivative(shape, sampleT);
 				const second = curveSecondDerivative(shape, sampleT);
 				const [dx, dy, dz] = derivative;
@@ -446,20 +423,21 @@ describe('assembleGeometrySamples', () => {
 	});
 
 	it('computes the u and v Jacobian columns as derivatives of the surface map', () => {
+		const vAmount = 9;
 		const uRange = { start: -0.8, stop: 1.1 };
 		const vRange = { start: 0.15, stop: 0.85 };
-		const { data } = assembleAt(9, uRange, vRange);
+		const { data } = assembleAt(vAmount, uRange, vRange);
 		const samples = data.core.geometrySamples;
 		const uValues = data.core.us;
 		const vValues = data.core.vs;
 
 		// At fixed t and u, Phi is affine in v, so the v column is exact.
-		for (let t = 0; t < 9; ++t) {
-			for (let u = 0; u < 4; ++u) {
-				const index = (t * 4 + u) * 3;
+		for (let t = 0; t < vAmount; ++t) {
+			for (let u = 0; u < defaultUAmount; ++u) {
+				const index = (t * defaultUAmount + u) * defaultVAmount;
 				const jacobian = 9 * index;
 				const p0 = 3 * index;
-				const p1 = p0 + 3;
+				const p1 = p0 + defaultVAmount;
 				for (let axis = 0; axis < 3; ++axis) {
 					closeTo(
 						samples.jacobians[jacobian + 6 + axis],
@@ -473,13 +451,13 @@ describe('assembleGeometrySamples', () => {
 
 		// The u derivative is checked against neighboring samples using the same
 		// surface parameterization; the centered difference avoids a one-sided bias.
-		for (let t = 0; t < 9; ++t) {
-			for (let u = 1; u < 3; ++u) {
-				for (let v = 0; v < 3; ++v) {
-					const index = (t * 4 + u) * 3 + v;
+		for (let t = 0; t < vAmount; ++t) {
+			for (let u = 1; u < defaultUAmount - 1; ++u) {
+				for (let v = 0; v < defaultVAmount; ++v) {
+					const index = (t * defaultUAmount + u) * defaultVAmount + v;
 					const jacobian = 9 * index;
-					const before = 3 * (index - 3);
-					const after = 3 * (index + 3);
+					const before = 3 * (index - defaultVAmount);
+					const after = 3 * (index + defaultVAmount);
 					for (let axis = 0; axis < 3; ++axis) {
 						closeTo(
 							samples.jacobians[jacobian + 3 + axis],
