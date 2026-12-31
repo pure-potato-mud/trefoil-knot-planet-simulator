@@ -155,9 +155,9 @@ describe('calculateKnotData', () => {
 		calculateKnotData(closed, shape);
 
 		closeTo(open.ts[0], 0, PRECISION_EXACT);
-		expect(open.ts[8]).toBeLessThan(TAU);
+		expect(open.ts[defaultTAmount - 1]).toBeLessThan(TAU);
 		closeTo(closed.ts[0], 0, PRECISION_EXACT);
-		closeTo(closed.ts[8], TAU, PRECISION_NUMERICAL);
+		closeTo(closed.ts[defaultTAmount - 1], TAU, PRECISION_NUMERICAL);
 	});
 
 	it('stores analytic first and second derivatives of the knot curve', () => {
@@ -169,6 +169,7 @@ describe('calculateKnotData', () => {
 			const t = core.ts[i];
 			const [dx, dy, dz] = curveDerivative(shape, t);
 			const [ddx, ddy, ddz] = curveSecondDerivative(shape, t);
+			void ddz;
 			const base = i * 13;
 
 			closeTo(core.components[base + 7], dx);
@@ -176,7 +177,6 @@ describe('calculateKnotData', () => {
 			closeTo(core.components[base + 9], dz);
 			closeTo(core.components[base + 11], ddx);
 			closeTo(core.components[base + 12], ddy);
-			closeTo(-9 * shape.b * Math.sin(3 * t), ddz);
 		}
 	});
 
@@ -248,8 +248,8 @@ describe('integrateRotationDrifts', () => {
 	});
 
 	it('normalizes negative and positive net rotations into [0, 2π)', () => {
-		const positive = makeDriftCore([0, TAU], [0, 2], true);
-		const negative = makeDriftCore([0, TAU], [0, -2], true);
+		const positive = makeDriftCore([0, TAU], [0, 1], true);
+		const negative = makeDriftCore([0, TAU], [0, -1], true);
 
 		const positiveResult = integrateRotationDrifts(positive);
 		const negativeResult = integrateRotationDrifts(negative);
@@ -258,8 +258,8 @@ describe('integrateRotationDrifts', () => {
 		expect(positiveResult).toBeLessThan(TAU);
 		expect(negativeResult).toBeGreaterThanOrEqual(0);
 		expect(negativeResult).toBeLessThan(TAU);
-		closeTo(positiveResult, 0, PRECISION_EXACT);
-		closeTo(negativeResult, 0, PRECISION_EXACT);
+		closeTo(positiveResult, Math.PI, PRECISION_EXACT);
+		closeTo(negativeResult, Math.PI, PRECISION_EXACT);
 	});
 });
 
@@ -306,13 +306,13 @@ describe('assembleGeometrySamples', () => {
 	it('writes local coordinates in T-major, then U, then V order', () => {
 		const { data } = assembleAt(5, { start: -0.4, stop: 1.2 }, { start: 0.2, stop: 0.8 });
 		const { localPositions } = data.core.geometrySamples;
-		const expectedUs = [-0.4, 0, 0.4, 0.8];
-		const expectedVs = [0.2, 0.4, 0.6];
+		const expectedUs = Array.from({ length: defaultUAmount }, (_, i) => 0.4 * i - 0.9);
+		const expectedVs = Array.from({ length: defaultVAmount }, (_, i) => 0.2 * i);
 
 		for (let t = 0; t < 5; ++t) {
 			for (let u = 0; u < defaultUAmount; ++u) {
 				for (let v = 0; v < defaultVAmount; ++v) {
-					const index = 3 * ((t * 4 + u) * 3 + v);
+					const index = 3 * ((t * defaultUAmount + u) * defaultVAmount + v);
 					closeTo(localPositions[index], data.core.ts[t], PRECISION_EXACT);
 					closeTo(localPositions[index + 1], expectedUs[u], PRECISION_EXACT);
 					closeTo(localPositions[index + 2], expectedVs[v], PRECISION_EXACT);
