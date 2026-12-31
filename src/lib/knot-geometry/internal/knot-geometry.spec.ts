@@ -26,10 +26,7 @@ const TEST_SHAPE: Shape = {
 };
 
 function makeShapeCache(shape = TEST_SHAPE): ShapeCache {
-	return updateShapeCache(
-		{ raRt: 0, a: 0, b: 0, dArcTrigScalar: 0, arcTrigScalar: 0 },
-		shape
-	);
+	return updateShapeCache({ raRt: 0, a: 0, b: 0, dArcTrigScalar: 0, arcTrigScalar: 0 }, shape);
 }
 
 function closeTo(actual: number, expected: number, epsilon = EPSILON_NUMERICAL) {
@@ -40,14 +37,7 @@ function vectorLength(x: number, y: number, z: number) {
 	return Math.hypot(x, y, z);
 }
 
-function dot(
-	ax: number,
-	ay: number,
-	az: number,
-	bx: number,
-	by: number,
-	bz: number
-) {
+function dot(ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
 	return ax * bx + ay * by + az * bz;
 }
 
@@ -92,8 +82,7 @@ function curveSecondDerivative(shape: ShapeCache, t: number): [number, number, n
 
 // Independent monotone bisection reference for the equal-arc-length parameter.
 function referenceParameter(shape: ShapeCache, targetArcLength: number): number {
-	const arcLength = (t: number) =>
-		shape.raRt * t + shape.arcTrigScalar * Math.sin(3 * t);
+	const arcLength = (t: number) => shape.raRt * t + shape.arcTrigScalar * Math.sin(3 * t);
 	let low = 0;
 	let high = TAU;
 	for (let i = 0; i < 100; ++i) {
@@ -129,21 +118,15 @@ describe('updateShapeCache', () => {
 
 	it('rejects invalid Shape values and values outside the supported constraint', () => {
 		const cache = makeShapeCache();
-		expect(() => updateShapeCache(cache, { aspectRatio: 0, tubeRadius: 1 })).toThrow(
+		expect(() => updateShapeCache(cache, { aspectRatio: 0, tubeRadius: 1 })).toThrow(RangeError);
+		expect(() => updateShapeCache(cache, { aspectRatio: 1, tubeRadius: -1 })).toThrow(RangeError);
+		expect(() => updateShapeCache(cache, { aspectRatio: Number.NaN, tubeRadius: 1 })).toThrow(
 			RangeError
 		);
-		expect(() => updateShapeCache(cache, { aspectRatio: 1, tubeRadius: -1 })).toThrow(
-			RangeError
-		);
-		expect(() =>
-			updateShapeCache(cache, { aspectRatio: Number.NaN, tubeRadius: 1 })
-		).toThrow(RangeError);
 		expect(() =>
 			updateShapeCache(cache, { aspectRatio: 1, tubeRadius: Number.POSITIVE_INFINITY })
 		).toThrow(RangeError);
-		expect(() => updateShapeCache(cache, { aspectRatio: 3, tubeRadius: 0.5 })).toThrow(
-			RangeError
-		);
+		expect(() => updateShapeCache(cache, { aspectRatio: 3, tubeRadius: 0.5 })).toThrow(RangeError);
 	});
 
 	it('allows the boundary raRt = 2', () => {
@@ -208,8 +191,7 @@ describe('calculateKnotData', () => {
 		for (let i = 0; i < core.ts.length; ++i) {
 			const [dx, dy, dz] = curveDerivative(shape, core.ts[i]);
 			const generalSpeed = vectorLength(dx, dy, dz);
-			const simplifiedSpeed =
-				shape.raRt + shape.dArcTrigScalar * Math.cos(3 * core.ts[i]);
+			const simplifiedSpeed = shape.raRt + shape.dArcTrigScalar * Math.cos(3 * core.ts[i]);
 			closeTo(core.components[i * 13 + 3], generalSpeed, EPSILON_NUMERICAL);
 			closeTo(core.components[i * 13 + 3], simplifiedSpeed, EPSILON_NUMERICAL);
 		}
@@ -233,11 +215,7 @@ describe('calculateKnotData', () => {
 });
 
 describe('integrateRotationDrifts', () => {
-	function makeDriftCore(
-		ts: number[],
-		drifts: number[],
-		includeEnd: boolean
-	): KnotCore {
+	function makeDriftCore(ts: number[], drifts: number[], includeEnd: boolean): KnotCore {
 		const core = createCore(ts.length, includeEnd);
 		core.ts.set(ts);
 		core.rotationDrifts.set(drifts);
@@ -255,28 +233,18 @@ describe('integrateRotationDrifts', () => {
 	});
 
 	it('adds the wraparound interval for a half-open sample sequence', () => {
-		const core = makeDriftCore(
-			[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2],
-			[1, 2, 3, 4],
-			false
-		);
+		const core = makeDriftCore([0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2], [1, 2, 3, 4], false);
 		const thetaNet = integrateRotationDrifts(core);
-		const expectedIntegral =
-			(1.5 + 2.5 + 3.5) * (Math.PI / 2) + 2.5 * (Math.PI / 2);
+		const expectedIntegral = (1.5 + 2.5 + 3.5) * (Math.PI / 2) + 2.5 * (Math.PI / 2);
 
 		closeTo(core.integratedDrifts[3], (1.5 + 2.5 + 3.5) * (Math.PI / 2));
 		closeTo(thetaNet, ((expectedIntegral % TAU) + TAU) % TAU);
 	});
 
 	it('does not add a wraparound interval when the endpoint is already included', () => {
-		const core = makeDriftCore(
-			[0, Math.PI / 2, Math.PI, TAU],
-			[1, 2, 3, 4],
-			true
-		);
+		const core = makeDriftCore([0, Math.PI / 2, Math.PI, TAU], [1, 2, 3, 4], true);
 		const thetaNet = integrateRotationDrifts(core);
-		const expectedIntegral =
-			(1.5 + 2.5 + 3.5) * (Math.PI / 2) + 0.5 * (3 + 4) * Math.PI;
+		const expectedIntegral = (1.5 + 2.5 + 3.5) * (Math.PI / 2) + 0.5 * (3 + 4) * Math.PI;
 
 		closeTo(thetaNet, ((expectedIntegral % TAU) + TAU) % TAU);
 	});
@@ -310,12 +278,7 @@ describe('assembleGeometrySamples', () => {
 		return { shape, data, thetaNet };
 	}
 
-	function assembleAt(
-		tAmount: number,
-		uRange: Range,
-		vRange: Range,
-		debugging = false
-	) {
+	function assembleAt(tAmount: number, uRange: Range, vRange: Range, debugging = false) {
 		const { shape, data, thetaNet } = makeCalculatedData(tAmount, debugging);
 		assembleGeometrySamples(shape, data, thetaNet, uRange, vRange);
 		return { shape, data, thetaNet };
@@ -360,7 +323,7 @@ describe('assembleGeometrySamples', () => {
 
 		for (let t = 0; t < 7; ++t) {
 			const expected = curve(shape, data.core.ts[t]);
-			const index = 3 * ((t * 4) * 3);
+			const index = 3 * (t * 4 * 3);
 			for (let axis = 0; axis < 3; ++axis) {
 				closeTo(globalPositions[index + axis], expected[axis], EPSILON_NUMERICAL);
 			}
@@ -447,28 +410,20 @@ describe('assembleGeometrySamples', () => {
 				if (!corrected) return { u: u0, v: v0, du: du0, dv: dv0 };
 				const arc = shape.raRt * sampleT + shape.arcTrigScalar * Math.sin(3 * sampleT);
 				const alpha = (thetaNet / (shape.raRt * TAU)) * arc;
-				const drift = (dz / speed) * determinant / h2;
+				const drift = ((dz / speed) * determinant) / h2;
 				const dAlpha = (thetaNet / (shape.raRt * TAU)) * speed - drift;
 				const sin = Math.sin(alpha);
 				const cos = Math.cos(alpha);
 				return {
-					u: v0.map((value, axis) => value * sin + u0[axis] * cos) as [
-						number,
-						number,
-						number
-					],
-					v: v0.map((value, axis) => value * cos - u0[axis] * sin) as [
-						number,
-						number,
-						number
-					],
+					u: v0.map((value, axis) => value * sin + u0[axis] * cos) as [number, number, number],
+					v: v0.map((value, axis) => value * cos - u0[axis] * sin) as [number, number, number],
 					du: dv0.map(
-						(value, axis) => value * sin + du0[axis] * cos + dAlpha *
-							(v0[axis] * cos - u0[axis] * sin)
+						(value, axis) =>
+							value * sin + du0[axis] * cos + dAlpha * (v0[axis] * cos - u0[axis] * sin)
 					) as [number, number, number],
 					dv: dv0.map(
-						(value, axis) => value * cos - du0[axis] * sin - dAlpha *
-							(v0[axis] * sin + u0[axis] * cos)
+						(value, axis) =>
+							value * cos - du0[axis] * sin - dAlpha * (v0[axis] * sin + u0[axis] * cos)
 					) as [number, number, number]
 				};
 			};
@@ -528,8 +483,7 @@ describe('assembleGeometrySamples', () => {
 					for (let axis = 0; axis < 3; ++axis) {
 						closeTo(
 							samples.jacobians[jacobian + 3 + axis],
-							(samples.globalPositions[after + axis] -
-								samples.globalPositions[before + axis]) /
+							(samples.globalPositions[after + axis] - samples.globalPositions[before + axis]) /
 								(uValues[u + 1] - uValues[u - 1]),
 							EPSILON_DERIVATIVE
 						);
