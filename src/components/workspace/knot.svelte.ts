@@ -21,6 +21,13 @@ const DEFAULT_TUBE_RADIUS = 0.25;
 const DEFAULT_T_AMOUNT = 450;
 const DEFAULT_U_AMOUNT = 50;
 
+export interface KnotBuffer {
+	knotPosBuffer: Float32Array;
+	knotIndicesBuffer: Uint32Array;
+	knotNormalsBuffer: Float32Array;
+	knotUvsBuffer: Float32Array;
+}
+
 export function createKnotSampleCalculator(
 	rawTAmount: number,
 	rawUAmount: number,
@@ -49,7 +56,7 @@ export function createKnotSampleCalculator(
 
 	const knotUvsBuffer = new Float32Array(2 * rawTAmount * rawUAmount);
 
-	return (aspectRatio: number, tubeRadius: number) => {
+	return (aspectRatio: number, tubeRadius: number): KnotBuffer => {
 		const shape: Shape = { aspectRatio: aspectRatio, tubeRadius: tubeRadius };
 		const vSampleRange: Range = { start: tubeRadius, stop: tubeRadius };
 		const sampleConfig: SampleConfig = { sampleAmounts, uSampleRange, vSampleRange };
@@ -128,14 +135,7 @@ export class KnotWorkbench {
 			this.#worker = new KnotWorker();
 
 			this.#worker.onmessage = (
-				e: MessageEvent<{
-					knotPosBuffer: Float32Array;
-					knotIndicesBuffer: Uint32Array;
-					knotNormalsBuffer: Float32Array;
-					knotUvsBuffer: Float32Array;
-					sampleAmounts: SampleAmounts;
-					isEndIncluded: [boolean, boolean, boolean];
-				}>
+				e: MessageEvent<KnotBuffer>
 			) => {
 				updateGeometry(this.geometry, e.data);
 				this.areSamplesCreating = false;
