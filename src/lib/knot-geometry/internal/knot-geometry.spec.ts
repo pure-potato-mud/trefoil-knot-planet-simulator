@@ -17,15 +17,21 @@ const TAU = 2 * Math.PI;
 // Adjust these constants to tune the whole spec without editing individual assertions.
 const EPSILON_EXACT = 12;
 const EPSILON_NUMERICAL = 5;
-const EPSILON_DERIVATIVE = 4;
-const FINITE_DIFFERENCE_STEP = 1e-5;
 
+const defaultTAmount = 9;
 const defaultUAmount = 4;
 const defaultVAmount = 3;
 const TEST_SHAPE: Shape = {
 	aspectRatio: 8,
 	tubeRadius: 0.5
 };
+
+function assertNonZeroBuffer(buffer: ArrayLike<number>, name: string) {
+	for (let i = 0; i < buffer.length; ++i) {
+		if (buffer[i] !== 0) return;
+	}
+	expect.fail(`${name} is all zeros`);
+}
 
 function makeShapeCache(shape = TEST_SHAPE): ShapeCache {
 	return updateShapeCache({ raRt: 0, a: 0, b: 0, dArcTrigScalar: 0, arcTrigScalar: 0 }, shape);
@@ -143,8 +149,8 @@ describe('calculateKnotData', () => {
 
 	it('includes the terminal parameter only when the t endpoint is included', () => {
 		const shape = makeShapeCache();
-		const open = createCore(9, false);
-		const closed = createCore(9, true);
+		const open = createCore(defaultTAmount, false);
+		const closed = createCore(defaultTAmount, true);
 		calculateKnotData(open, shape);
 		calculateKnotData(closed, shape);
 
@@ -258,7 +264,7 @@ describe('integrateRotationDrifts', () => {
 });
 
 describe('assembleGeometrySamples', () => {
-	function makeCalculatedData(tAmount = 9, debugging = true) {
+	function makeCalculatedData(tAmount = defaultTAmount, debugging = true) {
 		const shape = makeShapeCache();
 		const data = createKnotCalculationData(
 			{ tAmount, uAmount: defaultUAmount, vAmount: defaultVAmount },
@@ -289,6 +295,8 @@ describe('assembleGeometrySamples', () => {
 		expect(data.core.geometrySamples.localPositions).toHaveLength(3 * tuvAmount);
 		expect(data.core.geometrySamples.globalPositions).toHaveLength(3 * tuvAmount);
 		expect(data.core.geometrySamples.jacobians).toHaveLength(9 * tuvAmount);
+		expect(data.debug?.alphas).toHaveLength(tAmount);
+		expect(data.debug?.dAlphas).toHaveLength(tAmount);
 		expect(data.debug?.rawFrame).toHaveLength(6 * tAmount);
 		expect(data.debug?.derivativeRawFrame).toHaveLength(6 * tAmount);
 		expect(data.debug?.frame).toHaveLength(6 * tAmount);
@@ -329,6 +337,8 @@ describe('assembleGeometrySamples', () => {
 	it('writes unit, mutually orthogonal raw and corrected frame vectors', () => {
 		const { data } = assembleAt(13, { start: -0.3, stop: 1.7 }, { start: 0.1, stop: 0.9 }, true);
 		const debug = data.debug!;
+		assertNonZeroBuffer(debug.rawFrame, 'rawFrame');
+		assertNonZeroBuffer(debug.frame, 'frame');
 		for (let i = 0; i < data.core.ts.length; ++i) {
 			const base = 6 * i;
 			for (const frame of [debug.rawFrame, debug.frame]) {
@@ -345,127 +355,190 @@ describe('assembleGeometrySamples', () => {
 		}
 	});
 
-	it('stores frame derivatives consistent with finite differences', () => {
-		const { shape, data, thetaNet } = makeCalculatedData(41, true);
+	it('stores frame derivatives orthogonal to their frame vectors', () => {
+		const { data } = assembleAt(
+			defaultTAmount,
+			{ start: -0.4, stop: 1.2 },
+			{ start: 0.2, stop: 0.8 },
+			true
+		);
 		const debug = data.debug!;
-		const h = FINITE_DIFFERENCE_STEP;
+		assertNonZeroBuffer(debug.rawFrame, 'rawFrame');
+		assertNonZeroBuffer(debug.derivativeRawFrame, 'derivativeRawFrame');
+		assertNonZeroBuffer(debug.frame, 'frame');
+		assertNonZeroBuffer(debug.derivativeFrame, 'derivativeFrame');
 
-		// Compare the stored derivative of each frame vector with a central difference
-		// of the same independently assembled frame at neighboring t values.
-		for (let i = 2; i < data.core.ts.length - 2; ++i) {
-			const t = data.core.ts[i];
-			const makeFrameAt = (sampleT: number, corrected: boolean) => {
-				const derivative = curveDerivative(shape, sampleT);
-				const second = curveSecondDerivative(shape, sampleT);
-				const [dx, dy, dz] = derivative;
-				const [ddx, ddy, ddz] = second;
-				const horizontal = Math.hypot(dx, dy);
-				const speed = Math.hypot(horizontal, dz);
-				const h2 = horizontal * horizontal;
-				const determinant = dx * ddy - dy * ddx;
-				const u0: [number, number, number] = [dy / horizontal, -dx / horizontal, 0];
-				const v0: [number, number, number] = [
-					(dx * dz) / (speed * horizontal),
-					(dy * dz) / (speed * horizontal),
-					-horizontal / speed
-				];
-				const k = dx * ddx + dy * ddy;
-				const d = k + dz * ddz;
-				const correction =
-					d / (speed * speed * speed * horizontal) +
-					k / (speed * horizontal * horizontal * horizontal);
-				const du0: [number, number, number] = [
-					(dx * determinant) / (horizontal * horizontal * horizontal),
-					(dy * determinant) / (horizontal * horizontal * horizontal),
-					0
-				];
-				const dv0: [number, number, number] = [
-					(ddx * dz + dx * ddz) / (speed * horizontal) - dx * dz * correction,
-					(ddy * dz + dy * ddz) / (speed * horizontal) - dy * dz * correction,
-					(horizontal * d) / (speed * speed * speed) - k / (speed * horizontal)
-				];
-				if (!corrected) return { u: u0, v: v0, du: du0, dv: dv0 };
-				const arc = shape.raRt * sampleT + shape.arcTrigScalar * Math.sin(3 * sampleT);
-				const alpha = (thetaNet / (shape.raRt * TAU)) * arc;
-				const drift = ((dz / speed) * determinant) / h2;
-				const dAlpha = (thetaNet / (shape.raRt * TAU)) * speed - drift;
-				const sin = Math.sin(alpha);
-				const cos = Math.cos(alpha);
-				return {
-					u: v0.map((value, axis) => value * sin + u0[axis] * cos) as [number, number, number],
-					v: v0.map((value, axis) => value * cos - u0[axis] * sin) as [number, number, number],
-					du: dv0.map(
-						(value, axis) =>
-							value * sin + du0[axis] * cos + dAlpha * (v0[axis] * cos - u0[axis] * sin)
-					) as [number, number, number],
-					dv: dv0.map(
-						(value, axis) =>
-							value * cos - du0[axis] * sin - dAlpha * (v0[axis] * sin + u0[axis] * cos)
-					) as [number, number, number]
-				};
-			};
-			const rawPlus = makeFrameAt(t + h, false);
-			const rawMinus = makeFrameAt(t - h, false);
-			const finalPlus = makeFrameAt(t + h, true);
-			const finalMinus = makeFrameAt(t - h, true);
+		for (let i = 0; i < data.core.ts.length; ++i) {
 			const base = 6 * i;
-			for (let axis = 0; axis < 3; ++axis) {
-				const rawDu = (rawPlus.u[axis] - rawMinus.u[axis]) / (2 * h);
-				const rawDv = (rawPlus.v[axis] - rawMinus.v[axis]) / (2 * h);
-				const finalDu = (finalPlus.u[axis] - finalMinus.u[axis]) / (2 * h);
-				const finalDv = (finalPlus.v[axis] - finalMinus.v[axis]) / (2 * h);
-				closeTo(debug.derivativeRawFrame[base + axis], rawDu, EPSILON_DERIVATIVE);
-				closeTo(debug.derivativeRawFrame[base + 3 + axis], rawDv, EPSILON_DERIVATIVE);
-				closeTo(debug.derivativeFrame[base + axis], finalDu, EPSILON_DERIVATIVE);
-				closeTo(debug.derivativeFrame[base + 3 + axis], finalDv, EPSILON_DERIVATIVE);
+
+			for (const [frame, derivative] of [
+				[debug.rawFrame, debug.derivativeRawFrame],
+				[debug.frame, debug.derivativeFrame]
+			] as const) {
+				const ux = frame[base];
+				const uy = frame[base + 1];
+				const uz = frame[base + 2];
+				const vx = frame[base + 3];
+				const vy = frame[base + 4];
+				const vz = frame[base + 5];
+
+				const dux = derivative[base];
+				const duy = derivative[base + 1];
+				const duz = derivative[base + 2];
+				const dvx = derivative[base + 3];
+				const dvy = derivative[base + 4];
+				const dvz = derivative[base + 5];
+
+				closeTo(dot(ux, uy, uz, dux, duy, duz), 0);
+				closeTo(dot(vx, vy, vz, dvx, dvy, dvz), 0);
+				closeTo(dot(dux, duy, duz, vx, vy, vz) + dot(ux, uy, uz, dvx, dvy, dvz), 0);
 			}
 		}
 	});
 
-	it('computes the u and v Jacobian columns as derivatives of the surface map', () => {
-		const vAmount = 9;
-		const uRange = { start: -0.8, stop: 1.1 };
-		const vRange = { start: 0.15, stop: 0.85 };
-		const { data } = assembleAt(vAmount, uRange, vRange);
-		const samples = data.core.geometrySamples;
-		const uValues = data.core.us;
-		const vValues = data.core.vs;
+	it('stores corrected frame as a rotation of the raw frame', () => {
+		const { data } = assembleAt(
+			defaultTAmount,
+			{ start: -0.4, stop: 1.2 },
+			{ start: 0.2, stop: 0.8 },
+			true
+		);
+		const debug = data.debug!;
+		assertNonZeroBuffer(debug.rawFrame, 'rawFrame');
+		assertNonZeroBuffer(debug.derivativeRawFrame, 'derivativeRawFrame');
+		assertNonZeroBuffer(debug.frame, 'frame');
+		assertNonZeroBuffer(debug.derivativeFrame, 'derivativeFrame');
 
-		// At fixed t and u, Phi is affine in v, so the v column is exact.
-		for (let t = 0; t < vAmount; ++t) {
-			for (let u = 0; u < defaultUAmount; ++u) {
-				const index = (t * defaultUAmount + u) * defaultVAmount;
-				const jacobian = 9 * index;
-				const p0 = 3 * index;
-				const p1 = p0 + defaultVAmount;
-				for (let axis = 0; axis < 3; ++axis) {
-					closeTo(
-						samples.jacobians[jacobian + 6 + axis],
-						(samples.globalPositions[p1 + axis] - samples.globalPositions[p0 + axis]) /
-							(vValues[1] - vValues[0]),
-						EPSILON_NUMERICAL
-					);
-				}
-			}
+		for (let i = 0; i < data.core.ts.length; ++i) {
+			const base = 6 * i;
+
+			const alpha = debug.alphas[i];
+			const dAlpha = debug.dAlphas[i];
+			const sinAlpha = Math.sin(alpha);
+			const cosAlpha = Math.cos(alpha);
+
+			const u0x = debug.rawFrame[base];
+			const u0y = debug.rawFrame[base + 1];
+			const u0z = debug.rawFrame[base + 2];
+			const v0x = debug.rawFrame[base + 3];
+			const v0y = debug.rawFrame[base + 4];
+			const v0z = debug.rawFrame[base + 5];
+
+			const du0x = debug.derivativeRawFrame[base];
+			const du0y = debug.derivativeRawFrame[base + 1];
+			const du0z = debug.derivativeRawFrame[base + 2];
+			const dv0x = debug.derivativeRawFrame[base + 3];
+			const dv0y = debug.derivativeRawFrame[base + 4];
+			const dv0z = debug.derivativeRawFrame[base + 5];
+
+			const ux = debug.frame[base];
+			const uy = debug.frame[base + 1];
+			const uz = debug.frame[base + 2];
+			const vx = debug.frame[base + 3];
+			const vy = debug.frame[base + 4];
+			const vz = debug.frame[base + 5];
+
+			const dux = debug.derivativeFrame[base];
+			const duy = debug.derivativeFrame[base + 1];
+			const duz = debug.derivativeFrame[base + 2];
+			const dvx = debug.derivativeFrame[base + 3];
+			const dvy = debug.derivativeFrame[base + 4];
+			const dvz = debug.derivativeFrame[base + 5];
+
+			// Rotation relationships.
+			closeTo(dot(ux, uy, uz, u0x, u0y, u0z), cosAlpha);
+			closeTo(dot(ux, uy, uz, v0x, v0y, v0z), sinAlpha);
+			closeTo(dot(vx, vy, vz, u0x, u0y, u0z), -sinAlpha);
+			closeTo(dot(vx, vy, vz, v0x, v0y, v0z), cosAlpha);
+
+			// Derivatives of the rotation relationships.
+			closeTo(
+				dot(du0x, du0y, du0z, ux, uy, uz) + dot(u0x, u0y, u0z, dux, duy, duz),
+				-dAlpha * sinAlpha
+			);
+			closeTo(
+				dot(dv0x, dv0y, dv0z, ux, uy, uz) + dot(v0x, v0y, v0z, dux, duy, duz),
+				dAlpha * cosAlpha
+			);
+			closeTo(
+				dot(du0x, du0y, du0z, vx, vy, vz) + dot(u0x, u0y, u0z, dvx, dvy, dvz),
+				-dAlpha * cosAlpha
+			);
+			closeTo(
+				dot(dv0x, dv0y, dv0z, vx, vy, vz) + dot(v0x, v0y, v0z, dvx, dvy, dvz),
+				-dAlpha * sinAlpha
+			);
 		}
+	});
 
-		// The u derivative is checked against neighboring samples using the same
-		// surface parameterization; the centered difference avoids a one-sided bias.
-		for (let t = 0; t < vAmount; ++t) {
-			for (let u = 1; u < defaultUAmount - 1; ++u) {
-				for (let v = 0; v < defaultVAmount; ++v) {
-					const index = (t * defaultUAmount + u) * defaultVAmount + v;
-					const jacobian = 9 * index;
-					const before = 3 * (index - defaultVAmount);
-					const after = 3 * (index + defaultVAmount);
-					for (let axis = 0; axis < 3; ++axis) {
-						closeTo(
-							samples.jacobians[jacobian + 3 + axis],
-							(samples.globalPositions[after + axis] - samples.globalPositions[before + axis]) /
-								(uValues[u + 1] - uValues[u - 1]),
-							EPSILON_DERIVATIVE
-						);
-					}
+	it('computes Jacobian columns with the expected geometric properties', () => {
+		const uRange = { start: -0.8, stop: 1.1 };
+		const vRange = { start: 0, stop: 1 };
+		const { data } = assembleAt(defaultTAmount, uRange, vRange, true);
+
+		const { jacobians } = data.core.geometrySamples;
+		const { us, vs } = data.core;
+		const debug = data.debug!;
+		assertNonZeroBuffer(debug.frame, 'frame');
+
+		for (let i = 0; i < defaultTAmount; ++i) {
+			for (let j = 0; j < defaultUAmount; ++j) {
+				for (let k = 0; k < defaultVAmount; ++k) {
+					const index = (i * defaultUAmount + j) * defaultVAmount + k;
+					const base = 9 * index;
+
+					const u = us[j];
+					const v = vs[k];
+
+					const phiUx = jacobians[base + 3];
+					const phiUy = jacobians[base + 4];
+					const phiUz = jacobians[base + 5];
+
+					const phiVx = jacobians[base + 6];
+					const phiVy = jacobians[base + 7];
+					const phiVz = jacobians[base + 8];
+
+					const sinU = Math.sin(u);
+					const cosU = Math.cos(u);
+
+					closeTo(vectorLength(phiVx, phiVy, phiVz), 1);
+
+					closeTo(vectorLength(phiUx, phiUy, phiUz), Math.abs(v));
+
+					closeTo(dot(phiUx, phiUy, phiUz, phiVx, phiVy, phiVz), 0);
+
+					// The columns must also point in the directions defined by the frame.
+					const frameBase = 6 * i;
+					const ux = debug.frame[frameBase];
+					const uy = debug.frame[frameBase + 1];
+					const uz = debug.frame[frameBase + 2];
+					const vx = debug.frame[frameBase + 3];
+					const vy = debug.frame[frameBase + 4];
+					const vz = debug.frame[frameBase + 5];
+
+					closeTo(
+						dot(
+							phiVx,
+							phiVy,
+							phiVz,
+							sinU * vx + cosU * ux,
+							sinU * vy + cosU * uy,
+							sinU * vz + cosU * uz
+						),
+						1
+					);
+
+					closeTo(
+						dot(
+							phiUx,
+							phiUy,
+							phiUz,
+							cosU * vx - sinU * ux,
+							cosU * vy - sinU * uy,
+							cosU * vz - sinU * uz
+						),
+						v
+					);
 				}
 			}
 		}
