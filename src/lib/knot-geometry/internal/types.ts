@@ -38,6 +38,7 @@ export interface KnotCore {
 
 // no T0, T, dT included.
 export interface KnotDebug {
+	rawFrame: Float64Array;
 	derivativeRawFrame: Float64Array;
 	frame: Float64Array;
 	derivativeFrame: Float64Array;
