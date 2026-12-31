@@ -101,6 +101,8 @@ export function createKnotCalculationData(
 		},
 		debug: isDebugging
 			? {
+					alphas: new Float64Array(tAmount),
+					dAlphas: new Float64Array(tAmount),
 					rawFrame: new Float64Array(6 * tAmount),
 					derivativeRawFrame: new Float64Array(6 * tAmount),
 					frame: new Float64Array(6 * tAmount),
@@ -391,7 +393,10 @@ export function assembleGeometrySamples(
 		if (debug) {
 			const baseDebug = 6 * i;
 
-			const { rawFrame, derivativeRawFrame, frame, derivativeFrame } = debug;
+			const { alphas, dAlphas, rawFrame, derivativeRawFrame, frame, derivativeFrame } = debug;
+
+			alphas[i] = alpha;
+			dAlphas[i] = dAlpha;
 
 			rawFrame[baseDebug] = u0x;
 			rawFrame[baseDebug + 1] = u0y;
