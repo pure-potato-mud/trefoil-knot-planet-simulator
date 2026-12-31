@@ -15,8 +15,8 @@ const TAU = 2 * Math.PI;
 
 // Exact comparisons and numerical comparisons are deliberately configured separately.
 // Adjust these constants to tune the whole spec without editing individual assertions.
-const EPSILON_EXACT = 12;
-const EPSILON_NUMERICAL = 5;
+const PRECISION_EXACT = 12;
+const PRECISION_NUMERICAL = 5;
 
 const defaultTAmount = 9;
 const defaultUAmount = 4;
@@ -37,7 +37,7 @@ function makeShapeCache(shape = TEST_SHAPE): ShapeCache {
 	return updateShapeCache({ raRt: 0, a: 0, b: 0, dArcTrigScalar: 0, arcTrigScalar: 0 }, shape);
 }
 
-function closeTo(actual: number, expected: number, epsilon = EPSILON_NUMERICAL) {
+function closeTo(actual: number, expected: number, epsilon = PRECISION_NUMERICAL) {
 	expect(actual).toBeCloseTo(expected, epsilon);
 }
 
@@ -106,11 +106,11 @@ describe('updateShapeCache', () => {
 		const b = Math.sqrt(a * a * (5 * a * a + 4)) / raRt;
 		const dArcTrigScalar = (4 * a) / raRt;
 
-		closeTo(shape.raRt, raRt, EPSILON_EXACT);
-		closeTo(shape.a, a, EPSILON_EXACT);
-		closeTo(shape.b, b, EPSILON_EXACT);
-		closeTo(shape.dArcTrigScalar, dArcTrigScalar, EPSILON_EXACT);
-		closeTo(shape.arcTrigScalar, dArcTrigScalar / 3, EPSILON_EXACT);
+		closeTo(shape.raRt, raRt, PRECISION_EXACT);
+		closeTo(shape.a, a, PRECISION_EXACT);
+		closeTo(shape.b, b, PRECISION_EXACT);
+		closeTo(shape.dArcTrigScalar, dArcTrigScalar, PRECISION_EXACT);
+		closeTo(shape.arcTrigScalar, dArcTrigScalar / 3, PRECISION_EXACT);
 	});
 
 	it('rejects invalid Shape values and values outside the supported constraint', () => {
@@ -128,9 +128,9 @@ describe('updateShapeCache', () => {
 
 	it('allows the boundary raRt = 2', () => {
 		const cache = makeShapeCache({ aspectRatio: 4, tubeRadius: 0.5 });
-		closeTo(cache.raRt, 2, EPSILON_EXACT);
-		closeTo(cache.a, 0, EPSILON_EXACT);
-		closeTo(cache.b, 0, EPSILON_EXACT);
+		closeTo(cache.raRt, 2, PRECISION_EXACT);
+		closeTo(cache.a, 0, PRECISION_EXACT);
+		closeTo(cache.b, 0, PRECISION_EXACT);
 	});
 });
 
@@ -143,7 +143,7 @@ describe('calculateKnotData', () => {
 
 		for (let i = 0; i < amount; ++i) {
 			const expected = referenceParameter(shape, (i / amount) * shape.raRt * TAU);
-			closeTo(core.ts[i], expected, EPSILON_NUMERICAL);
+			closeTo(core.ts[i], expected, PRECISION_NUMERICAL);
 		}
 	});
 
@@ -154,10 +154,10 @@ describe('calculateKnotData', () => {
 		calculateKnotData(open, shape);
 		calculateKnotData(closed, shape);
 
-		closeTo(open.ts[0], 0, EPSILON_EXACT);
+		closeTo(open.ts[0], 0, PRECISION_EXACT);
 		expect(open.ts[8]).toBeLessThan(TAU);
-		closeTo(closed.ts[0], 0, EPSILON_EXACT);
-		closeTo(closed.ts[8], TAU, EPSILON_NUMERICAL);
+		closeTo(closed.ts[0], 0, PRECISION_EXACT);
+		closeTo(closed.ts[8], TAU, PRECISION_NUMERICAL);
 	});
 
 	it('stores analytic first and second derivatives of the knot curve', () => {
@@ -189,8 +189,8 @@ describe('calculateKnotData', () => {
 			const [dx, dy, dz] = curveDerivative(shape, core.ts[i]);
 			const generalSpeed = vectorLength(dx, dy, dz);
 			const simplifiedSpeed = shape.raRt + shape.dArcTrigScalar * Math.cos(3 * core.ts[i]);
-			closeTo(core.components[i * 13 + 3], generalSpeed, EPSILON_NUMERICAL);
-			closeTo(core.components[i * 13 + 3], simplifiedSpeed, EPSILON_NUMERICAL);
+			closeTo(core.components[i * 13 + 3], generalSpeed, PRECISION_NUMERICAL);
+			closeTo(core.components[i * 13 + 3], simplifiedSpeed, PRECISION_NUMERICAL);
 		}
 	});
 
@@ -206,7 +206,7 @@ describe('calculateKnotData', () => {
 			const determinant = dx * ddy - dy * ddx;
 			const speed = vectorLength(dx, dy, dz);
 			const expected = (dz / speed) * (determinant / horizontalSquared);
-			closeTo(core.rotationDrifts[i], expected, EPSILON_NUMERICAL);
+			closeTo(core.rotationDrifts[i], expected, PRECISION_NUMERICAL);
 		}
 	});
 });
@@ -223,10 +223,10 @@ describe('integrateRotationDrifts', () => {
 		const core = makeDriftCore([0, 1, 2, 3], [2, 4, 6, 8], true);
 		integrateRotationDrifts(core);
 
-		closeTo(core.integratedDrifts[0], 0, EPSILON_EXACT);
-		closeTo(core.integratedDrifts[1], 3, EPSILON_EXACT);
-		closeTo(core.integratedDrifts[2], 8, EPSILON_EXACT);
-		closeTo(core.integratedDrifts[3], 15, EPSILON_EXACT);
+		closeTo(core.integratedDrifts[0], 0, PRECISION_EXACT);
+		closeTo(core.integratedDrifts[1], 3, PRECISION_EXACT);
+		closeTo(core.integratedDrifts[2], 8, PRECISION_EXACT);
+		closeTo(core.integratedDrifts[3], 15, PRECISION_EXACT);
 	});
 
 	it('adds the wraparound interval for a half-open sample sequence', () => {
@@ -258,8 +258,8 @@ describe('integrateRotationDrifts', () => {
 		expect(positiveResult).toBeLessThan(TAU);
 		expect(negativeResult).toBeGreaterThanOrEqual(0);
 		expect(negativeResult).toBeLessThan(TAU);
-		closeTo(positiveResult, 0, EPSILON_EXACT);
-		closeTo(negativeResult, 0, EPSILON_EXACT);
+		closeTo(positiveResult, 0, PRECISION_EXACT);
+		closeTo(negativeResult, 0, PRECISION_EXACT);
 	});
 });
 
@@ -313,9 +313,9 @@ describe('assembleGeometrySamples', () => {
 			for (let u = 0; u < defaultUAmount; ++u) {
 				for (let v = 0; v < defaultVAmount; ++v) {
 					const index = 3 * ((t * 4 + u) * 3 + v);
-					closeTo(localPositions[index], data.core.ts[t], EPSILON_EXACT);
-					closeTo(localPositions[index + 1], expectedUs[u], EPSILON_EXACT);
-					closeTo(localPositions[index + 2], expectedVs[v], EPSILON_EXACT);
+					closeTo(localPositions[index], data.core.ts[t], PRECISION_EXACT);
+					closeTo(localPositions[index + 1], expectedUs[u], PRECISION_EXACT);
+					closeTo(localPositions[index + 2], expectedVs[v], PRECISION_EXACT);
 				}
 			}
 		}
@@ -329,7 +329,7 @@ describe('assembleGeometrySamples', () => {
 			const expected = curve(shape, data.core.ts[t]);
 			const index = 3 * (t * defaultUAmount * defaultVAmount);
 			for (let axis = 0; axis < 3; ++axis) {
-				closeTo(globalPositions[index + axis], expected[axis], EPSILON_NUMERICAL);
+				closeTo(globalPositions[index + axis], expected[axis], PRECISION_NUMERICAL);
 			}
 		}
 	});
@@ -348,9 +348,9 @@ describe('assembleGeometrySamples', () => {
 				const vx = frame[base + 3];
 				const vy = frame[base + 4];
 				const vz = frame[base + 5];
-				closeTo(vectorLength(ux, uy, uz), 1, EPSILON_NUMERICAL);
-				closeTo(vectorLength(vx, vy, vz), 1, EPSILON_NUMERICAL);
-				closeTo(dot(ux, uy, uz, vx, vy, vz), 0, EPSILON_NUMERICAL);
+				closeTo(vectorLength(ux, uy, uz), 1, PRECISION_NUMERICAL);
+				closeTo(vectorLength(vx, vy, vz), 1, PRECISION_NUMERICAL);
+				closeTo(dot(ux, uy, uz, vx, vy, vz), 0, PRECISION_NUMERICAL);
 			}
 		}
 	});
